@@ -50,3 +50,5 @@ fun main() {
 密码、令牌和个人文件内容将被删除。如果当您减少最小示例时问题就消失了，那么您删除的最后一个元素就是线索。当工具收集诊断信息时，`--error-format=json` 可用。
 
 [安装](/docs/zh/getting-started/install) · [编译器命令](/docs/zh/getting-started/compiler) · [目标和链接](/docs/zh/whale/build-link-targets)
+
+`--error-format=json` 将每条诊断作为一行 JSON 写入标准错误。源码诊断的 `span.start` 和 `span.end` 表示以 UTF-8 字节计的左闭右开区间。行号和列号从 1 开始，列按 Unicode 标量值计数。`related` 可指向先前声明等相关位置。

@@ -41,10 +41,6 @@ else: print(json.dumps(entry['json']))
         self.script('sysctl', '#!/bin/sh\necho "${FIXTURE_ROSETTA:-0}"\n')
         self.script('mv', '''#!/bin/sh
 case "$1" in
-    */.wave-std.*/stage)
-        if [ "${FAIL_STD_ACTIVATE:-0}" = 1 ]; then exit 1; fi;;
-    */.wave-std.*/previous)
-        if [ "${FAIL_STD_RESTORE:-0}" = 1 ]; then exit 1; fi;;
     */.wave-install.*/previous)
         if [ "${FAIL_COMPILER_RESTORE:-0}" = 1 ]; then exit 1; fi;;
 esac
@@ -52,13 +48,6 @@ case "$1" in
     */stage) if [ "${FAIL_ACTIVATE:-0}" = 1 ]; then exit 1; fi;;
 esac
 exec '''+shutil.which('mv')+''' "$@"
-''')
-        self.script('cp', '''#!/bin/sh
-case "${3:-}" in
-    */.wave-std.*/stage/)
-        if [ "${FAIL_STD_COPY:-0}" = 1 ]; then exit 1; fi;;
-esac
-exec '''+shutil.which('cp')+''' "$@"
 ''')
 
     def script(self, name, text):
@@ -72,12 +61,12 @@ exec '''+shutil.which('cp')+''' "$@"
         script='#!/bin/sh\n'
         if is_wave:
             script += f'''case "$*" in
---version) echo 'Wave 0.2.1-pre-beta';;
+--version) echo 'Wave 0.0.1-alpha';;
 'print target-spec --format=json') echo '{{"triple":"{target}"}}';;
-'print std-path') printf '%s\\n' "$HOME/.wave/lib/wave/std";;
+'print std-path') if [ "${{WRONG_STD_PATH:-0}}" = 1 ]; then echo "$HOME/.wave/lib/wave/std"; else dirname "$0" | sed 's|$|/std|'; fi;;
 run*)
     {'exit 7' if bad else ':'}
-    std="$HOME/.wave/lib/wave/std"
+    std="$(dirname "$0")/std"
     if [ "${{3:-}}" = --std-root ]; then std="$4"; fi
     [ -f "$std/manifest.json" ] && [ -f "$std/packaged.wave" ];;
 *) exit 2;;
@@ -92,7 +81,7 @@ esac
                 entry.size=len(data); entry.mode=0o755 if file==exe else 0o644
                 archive.addfile(entry,io.BytesIO(data))
         digest=hashlib.sha256(path.read_bytes()).hexdigest()
-        version = 'v0.2.1-pre-beta' if is_wave else 'v1.0.0'
+        version = 'v0.0.1-alpha' if is_wave else 'v1.0.0'
         self.urls[f'https://github.com/wavefnd/{repo}/releases/download/{version}/{name}']={'file':str(path)}
         return {'name':name,'state':'uploaded','digest':'sha256:'+digest}
 
@@ -106,9 +95,9 @@ esac
                ('FreeBSD','amd64'):('x86_64-unknown-freebsd',)*3}
         target,wave_suffix,vex_suffix=table[os_name,arch]
         self.env.update(FIXTURE_OS=os_name,FIXTURE_ARCH=arch)
-        assets={'Wave':[self.archive('Wave',f'wave-v0.2.1-pre-beta-{wave_suffix}.tar.gz',target,bad)],
+        assets={'Wave':[self.archive('Wave',f'wave-v0.0.1-alpha-{wave_suffix}.tar.gz',target,bad)],
                 'Vex':[self.archive('Vex',f'vex-v1.0.0-{vex_suffix}.tar.gz',target)] if vex else []}
-        self.urls['https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.2.1-pre-beta'] = {'json': {'tag_name': 'v0.2.1-pre-beta', 'draft': False, 'assets': assets['Wave']}}
+        self.urls['https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.0.1-alpha'] = {'json': {'tag_name': 'v0.0.1-alpha', 'draft': False, 'assets': assets['Wave']}}
         for repo in assets:
             self.urls[f'https://api.github.com/repos/wavefnd/{repo}/releases?per_page=100&page=1']={'json':[
                 {'id':2,'tag_name':'nightly','draft':False,'published_at':'2026-10-05T00:00:00Z','assets':[]},
@@ -136,7 +125,7 @@ esac
                 result=self.run_install('--no-modify-path')
                 self.assertIn('installing Wave only',result.stdout)
                 self.assertTrue((self.install/'std/manifest.json').is_file())
-                self.assertEqual((self.std/'packaged.wave').read_text(), 'packaged std')
+                self.assertFalse(self.std.exists())
                 ordinary = subprocess.run(
                     [str(self.install/'wavec'), 'run', 'user.wave'], env=self.env,
                     text=True, capture_output=True,
@@ -146,7 +135,7 @@ esac
                     [str(self.install/'wavec'), 'print', 'std-path'], env=self.env,
                     text=True, capture_output=True,
                 )
-                self.assertEqual(selected.stdout.strip(), str(self.std))
+                self.assertEqual(selected.stdout.strip(), str(self.install/'std'))
                 self.assertFalse((self.home/'.bashrc').exists())
 
     def test_vex_and_path_are_idempotent(self):
@@ -175,15 +164,14 @@ esac
 
     def test_failures_preserve_previous_installation(self):
         self.seed()
-        for failure in ['digest','download','smoke','activate','std-copy','std-activate','vex-required']:
+        for failure in ['digest','download','smoke','activate','std-path','vex-required']:
             with self.subTest(failure=failure):
                 self.releases(bad=failure=='smoke',vex=failure!='vex-required')
-                wave=self.urls['https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.2.1-pre-beta']['json']['assets'][0]
+                wave=self.urls['https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.0.1-alpha']['json']['assets'][0]
                 if failure=='digest': wave['digest']='sha256:'+'0'*64
-                if failure=='download': del self.urls['https://github.com/wavefnd/Wave/releases/download/v0.2.1-pre-beta/'+wave['name']]
+                if failure=='download': del self.urls['https://github.com/wavefnd/Wave/releases/download/v0.0.1-alpha/'+wave['name']]
                 self.env['FAIL_ACTIVATE']='1' if failure=='activate' else '0'
-                self.env['FAIL_STD_ACTIVATE']='1' if failure=='std-activate' else '0'
-                self.env['FAIL_STD_COPY']='1' if failure=='std-copy' else '0'
+                self.env['WRONG_STD_PATH']='1' if failure=='std-path' else '0'
                 self.run_install('--with-vex','--no-modify-path',success=False)
                 self.assertEqual((self.install/'wavec').read_text(),'previous compiler')
                 self.assertEqual((self.install/'keep.txt').read_text(),'previous data')
@@ -193,48 +181,27 @@ esac
                 self.assertFalse(Path(str(self.std)+'.install-lock').exists())
                 self.assertFalse(list(self.std.parent.glob('.wave-std.*')))
 
-    def test_existing_std_is_replaced_by_the_matching_package(self):
+    def test_upgrade_preserves_legacy_std_and_its_lock(self):
         self.seed()
         self.releases(vex=False)
+        lock = Path(str(self.std) + '.install-lock')
+        lock.mkdir()
         self.run_install('--without-vex', '--no-modify-path')
-        self.assertEqual((self.std/'packaged.wave').read_text(), 'packaged std')
-        self.assertFalse((self.std/'keep.wave').exists())
-        self.assertFalse(Path(str(self.std)+'.install-lock').exists())
-        self.assertFalse(list(self.std.parent.glob('.wave-std.*')))
-
-    def test_std_lock_is_shared_and_not_removed_by_another_install(self):
-        self.seed()
-        self.releases(vex=False)
-        std_lock = Path(str(self.std)+'.install-lock')
-        std_lock.mkdir()
-        result = self.run_install('--without-vex', '--no-modify-path', success=False)
-        self.assertIn('Another std install may be running', result.stderr)
-        self.assertEqual((self.install/'wavec').read_text(), 'previous compiler')
+        self.assertTrue(lock.is_dir())
         self.assertEqual((self.std/'keep.wave').read_text(), 'previous std')
-        self.assertTrue(std_lock.is_dir())
-        self.assertFalse(Path(str(self.install)+'.install-lock').exists())
+        self.assertEqual((self.install/'std/packaged.wave').read_text(), 'packaged std')
 
-    def test_failed_restoration_retains_each_backup_and_tries_both_trees(self):
-        for failed_tree in ['std', 'compiler']:
-            with self.subTest(tree=failed_tree):
-                self.seed()
-                self.releases(bad=True, vex=False)
-                self.env['FAIL_STD_RESTORE'] = '1' if failed_tree == 'std' else '0'
-                self.env['FAIL_COMPILER_RESTORE'] = '1' if failed_tree == 'compiler' else '0'
-                result = self.run_install('--without-vex', '--no-modify-path', success=False)
-                self.assertIn('Previous installation retained', result.stderr)
-                if failed_tree == 'std':
-                    backups = list(self.std.parent.glob('.wave-std.*/previous/keep.wave'))
-                    self.assertTrue(backups)
-                    self.assertEqual(backups[-1].read_text(), 'previous std')
-                    self.assertEqual((self.install/'wavec').read_text(), 'previous compiler')
-                else:
-                    backups = list(self.install.parent.glob('.wave-install.*/previous/wavec'))
-                    self.assertTrue(backups)
-                    self.assertEqual(backups[-1].read_text(), 'previous compiler')
-                    self.assertEqual((self.std/'keep.wave').read_text(), 'previous std')
-                self.assertFalse(Path(str(self.install)+'.install-lock').exists())
-                self.assertFalse(Path(str(self.std)+'.install-lock').exists())
+    def test_failed_restoration_retains_previous_compiler(self):
+        self.seed()
+        self.releases(bad=True, vex=False)
+        self.env['FAIL_COMPILER_RESTORE'] = '1'
+        result = self.run_install('--without-vex', '--no-modify-path', success=False)
+        self.assertIn('Previous installation retained', result.stderr)
+        backups = list(self.install.parent.glob('.wave-install.*/previous/wavec'))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(backups[0].read_text(), 'previous compiler')
+        self.assertEqual((self.std/'keep.wave').read_text(), 'previous std')
+        self.assertFalse(Path(str(self.install)+'.install-lock').exists())
 
     def test_overlapping_and_symlinked_std_destinations_are_rejected(self):
         self.seed()
@@ -257,8 +224,7 @@ esac
         target = self.root/'linked std'
         self.std.rename(target)
         self.std.symlink_to(target, target_is_directory=True)
-        result = self.run_install('--without-vex', '--no-modify-path', success=False)
-        self.assertIn('must not be a symbolic link', result.stderr)
+        self.run_install('--without-vex', '--no-modify-path')
         self.assertEqual((target/'keep.wave').read_text(), 'previous std')
         self.assertTrue(self.std.is_symlink())
 
@@ -288,14 +254,13 @@ esac
         self.std.mkdir(parents=True)
         (self.std/'keep.txt').write_text('unrelated data')
         self.releases(vex=False)
-        result = self.run_install('--without-vex', '--no-modify-path', success=False)
-        self.assertIn('not managed by Wave std', result.stderr)
+        self.run_install('--without-vex', '--no-modify-path')
         self.assertEqual((self.std/'keep.txt').read_text(), 'unrelated data')
-        self.assertFalse(self.install.exists())
+        self.assertTrue((self.install/'wavec').is_file())
 
     def test_no_fallback_when_pinned_release_lacks_target(self):
         self.releases()
-        self.urls['https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.2.1-pre-beta']['json']['assets'] = []
+        self.urls['https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.0.1-alpha']['json']['assets'] = []
         releases=self.urls['https://api.github.com/repos/wavefnd/Wave/releases?per_page=100&page=1']['json']
         releases.insert(0,{'id':4,'tag_name':'v2.0.0','draft':False,'published_at':'2026-10-04T00:00:00Z','assets':[]})
         result=self.run_install(success=False)

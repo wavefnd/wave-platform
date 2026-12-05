@@ -53,3 +53,5 @@ Confirm the selected path with `wavec print std-path`. When using std from anoth
 ## platform border
 
 Distinguish between computational functions such as string/byte and OS functions such as file/socket. Recognizing a target does not guarantee that all hosts API will be provided. Read the platform entries for [Support target](/docs/en/whale/build-link-targets) and each API together. `std::sys` is a lower-level interface and portable programs will use the higher-level module first.
+
+The `std::libc` bindings were removed. Declare C functions through FFI or import a separate binding library. Operating system APIs in `std::sys` remain available.

@@ -148,3 +148,14 @@ wavec --std-root /absolute/path/to/std run main.wave
 명시한 std 경로는 설치 경로보다 우선하며, 잘못된 경로나 호환되지 않는 std이면 실패합니다. 다른 설치의 std로 자동 대체하지 않습니다. 컴파일러와 대응하는 std를 선택하십시오.
 
 출력 `-o`에는 소스·입력 파일과 다른 경로를 사용합니다. `check`는 런타임 동작까지 확인하지 않으므로 [실습](/docs/ko/practice/input-calculator)에서는 실행 결과도 확인합니다.
+
+## Whale IR 검사
+
+LLVM은 기본 백엔드입니다. Linux amd64에서 `--whale`과 `-O0`을 선택하면 지원되는 스칼라 연산, 직접 호출, 제어 흐름을 검증된 텍스트 IR로 출력할 수 있습니다. 아래 명령은 `scalar.wave`의 IR을 `out/scalar.wir`에 씁니다. 예제 입력으로 `fun main() -> i32 { return 7; }`을 사용하세요.
+
+```shell
+wavec --whale check scalar.wave -O0
+wavec --whale build scalar.wave -O0 --emit=ir --out-dir out
+```
+
+`--whale check`는 백엔드 지원 범위도 검사합니다. 구조체, 포인터, 콘솔 입출력과 네이티브 실행 파일 생성은 이 백엔드에서 지원하지 않습니다.

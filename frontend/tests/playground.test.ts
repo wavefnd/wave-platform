@@ -53,6 +53,24 @@ test('typed printf preserves float rounding, strings and Unicode byte boundaries
   assert.equal(output, 'Wave 1.250000')
 })
 
+test('printf accepts alpha float precision within the playground output budget', () => {
+  const memory = new WebAssembly.Memory({ initial: 1 })
+  const bytes = new Uint8Array(memory.buffer)
+  const view = new DataView(memory.buffer)
+  let output = ''
+  const host = createHost(() => memory, '', text => { output += text })
+  bytes.set(new TextEncoder().encode('%.2f %.0f %.0f\0'))
+  view.setFloat64(128, 1.125, true)
+  view.setFloat64(136, -0, true)
+  view.setFloat64(144, 3.5, true)
+  host.imports.env.printf(0, 128)
+  assert.equal(output, '1.12 -0 4')
+  bytes.set(new TextEncoder().encode('%.2147483647f\0'))
+  assert.throws(() => host.imports.env.printf(0, 128), /Output limit/)
+  bytes.set(new TextEncoder().encode('%.2s\0'))
+  assert.throws(() => host.imports.env.printf(0, 128), /Unsupported/)
+})
+
 test('diagnostics retain line and column, without exposing the work directory', () => {
   assert.equal(diagnosticText('{"error":{"line":2,"column":8,"message":"bad type"}}'), '2:8: bad type')
   assert.equal(diagnosticText('/work/job/main.wave: error'), 'main.wave: error')

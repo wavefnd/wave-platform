@@ -58,6 +58,12 @@ Das pub vor der Funktion in helpers zeigt an, dass sie von anderen Modulen impor
 
 Für lokales import kann die Erweiterung `.wave` weggelassen werden. Wenn Sie das Verzeichnis geteilt haben, schreiben Sie den Pfad `./module` entsprechend dem Speicherort. Verwechseln Sie lokale relative Pfade nicht mit Pfaden, die die Namen von Paketabhängigkeiten abrufen.
 
+`import("pkg")` lädt `src/lib.wave` einer Abhängigkeit, `import("pkg::number")` lädt `src/number.wave`. Für den Zugriff von `tests` auf das benachbarte `src` ordnen Sie `pkg` im Projektverzeichnis wie unten gezeigt zu. Lokale Importe erlauben kein `../`. Mit `wavec print vex-capabilities --format=json` können Build-Werkzeuge die Schnittstelle des Compilers abfragen.
+
+```shell
+wavec run tests/number_test.wave --dep=pkg=.
+```
+
 ## Wählen Sie import und Alias
 
 Die Auswahl import bewirkt, dass nur die gewünschten öffentlichen Namen direkt in der aktuellen Datei verwendet werden. Wenn ein Namenskonflikt besteht oder Sie offenlegen möchten, zu welchem ​​Modul die Funktion gehört, verwenden Sie einen Alias.

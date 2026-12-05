@@ -59,7 +59,10 @@ El instalador compila y ejecuta un programa pequeño con la std incluida. No nec
 
 ```shell
 wavec --version
+wavec print std-path
 ```
+
+Los instaladores seleccionan `v0.0.1-alpha`. Ejecuta `wavec print std-path` para localizar el directorio `std` junto al compilador. Puedes conservar la biblioteca estándar anterior en tu directorio personal.
 
 Cree un archivo de texto sin formato llamado `main.wave` en el directorio que prefiera y guarde el programa completo que aparece a continuación. Compruebe que el nombre no sea `main.wave.txt`.
 

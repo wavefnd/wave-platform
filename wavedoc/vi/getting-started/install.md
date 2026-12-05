@@ -59,7 +59,10 @@ Trình cài đặt biên dịch và chạy một chương trình nhỏ dùng std
 
 ```shell
 wavec --version
+wavec print std-path
 ```
+
+Trình cài đặt chọn `v0.0.1-alpha`. Chạy `wavec print std-path` để tìm thư mục `std` nằm cạnh trình biên dịch. Bạn có thể giữ thư viện chuẩn của bản trước trong thư mục cá nhân.
 
 Tạo tệp văn bản thuần có tên `main.wave` trong thư mục tùy chọn và lưu toàn bộ chương trình bên dưới. Kiểm tra để bảo đảm tên tệp không phải là `main.wave.txt`.
 

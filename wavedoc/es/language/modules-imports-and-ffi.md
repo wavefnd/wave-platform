@@ -58,6 +58,12 @@ El pub delante de la función en helpers indica que otros módulos pueden import
 
 Para import local, se puede omitir la extensión `.wave`. Si dividiste el directorio, escribe la ruta `./module` según la ubicación. No confunda las rutas relativas locales con rutas que obtienen los nombres de las dependencias del paquete.
 
+Usa `import("pkg")` para cargar `src/lib.wave` de una dependencia e `import("pkg::number")` para cargar `src/number.wave`. Para acceder desde `tests` al directorio hermano `src`, asigna `pkg` desde la raíz del proyecto como se muestra abajo. Las importaciones locales no permiten atravesar `../`. Las herramientas de compilación pueden consultar el contrato con `wavec print vex-capabilities --format=json`.
+
+```shell
+wavec run tests/number_test.wave --dep=pkg=.
+```
+
 ## Seleccione import y alias
 
 La selección import hace que solo los nombres públicos deseados se utilicen directamente en el archivo actual. Si hay un conflicto de nombres o desea revelar a qué módulo pertenece la función, utilice un alias.

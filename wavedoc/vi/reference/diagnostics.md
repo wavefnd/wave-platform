@@ -50,3 +50,5 @@ Trong shell Linux/macOS, mã thoát được kiểm tra ngay sau khi thực thi 
 Mật khẩu, mã thông báo và nội dung tệp cá nhân sẽ bị xóa. Nếu vấn đề không còn nữa khi bạn rút gọn ví dụ tối thiểu thì phần tử cuối cùng bạn loại bỏ chính là manh mối. `--error-format=json` khả dụng khi công cụ thu thập chẩn đoán.
 
 [Cài đặt](/docs/vi/getting-started/install) · [lệnh biên dịch](/docs/vi/getting-started/compiler) · [Mục tiêu và liên kết](/docs/vi/whale/build-link-targets)
+
+`--error-format=json` ghi mỗi chẩn đoán thành một dòng JSON trên stderr. `span.start` và `span.end` xác định khoảng byte UTF-8 gồm đầu và không gồm cuối. Số dòng và cột bắt đầu từ một, cột được tính theo giá trị vô hướng Unicode. `related` có thể trỏ đến khai báo trước đó hoặc vị trí liên quan khác.

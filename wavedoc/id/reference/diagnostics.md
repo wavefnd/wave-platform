@@ -50,3 +50,5 @@ Jalur file relatif dipengaruhi oleh direktori kerja yang dapat dieksekusi, bukan
 Kata sandi, token, dan konten file pribadi dihapus. Jika masalah hilang ketika Anda mengurangi contoh minimal, elemen terakhir yang Anda hilangkan adalah petunjuknya. `--error-format=json` tersedia saat alat mengumpulkan diagnostik.
 
 [Instalasi](/docs/id/getting-started/install) · [perintah kompiler](/docs/id/getting-started/compiler) · [Target dan Tautan](/docs/id/whale/build-link-targets)
+
+`--error-format=json` menulis satu diagnostik JSON per baris ke stderr. `span.start` dan `span.end` membatasi rentang byte UTF-8 yang mencakup awal dan mengecualikan akhir. Baris dan kolom dihitung mulai dari satu, dengan kolom dalam satuan nilai skalar Unicode. `related` dapat merujuk ke deklarasi sebelumnya atau lokasi terkait lainnya.

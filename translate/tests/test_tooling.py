@@ -22,9 +22,9 @@ def artifact(name, data):
 
 def snapshot():
     return {
-        'schema_version': 2, 'compiler_version': '0.2.1-pre-beta', 'tag': 'v0.2.1-pre-beta',
+        'schema_version': 2, 'compiler_version': '0.0.1-alpha', 'tag': 'v0.0.1-alpha',
         'target': 'x86_64-linux-gnu',
-        'archive': artifact('wave-v0.2.1-pre-beta-x86_64-linux-gnu.tar.gz', b'archive'),
+        'archive': artifact('wave-v0.0.1-alpha-x86_64-linux-gnu.tar.gz', b'archive'),
     }
 
 

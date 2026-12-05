@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ fun main() {
 
 ```text
 3
+7
 ```
 
-`self: Counter` 是接收值的参数。使用方法调用表示法不会自动使其成为修改原始方法的方法。请一起阅读文中self的类型及其作用。
+首个参数为 `Counter` 时按值传递。若为 `ptr<Counter>`，使用 `(&counter).add(4)` 传入地址即可修改原字段。接收者名称可自选。两次调用 `current` 分别显示修改前后的值。
 
 您不能仅仅因为向某个字段附加了一个方法就期望该字段仅具有有效状态。如果用户可以使用公共字段创建无效组合，您的函数应该检查它们或提供创建规则。
+
+## 查看成员声明的语法树
+
+将以下声明保存为 `item.wave`。使用 `--emit=ast` 可以查看字段或方法上显式标注的 `pub`、`priv`、`protected` 以及限定契约名 `gfx::Renderer`。在修饰符位置之外，`priv` 等词仍可用作标识符。
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave` 和生成代码的构建都会在第一个显式成员访问修饰符处报告 `E3001`。本版对限定契约实现也仅支持语法解析。模块级 `pub` 仍可向其他模块公开声明。
 
 ## 将状态命名为 enum
 

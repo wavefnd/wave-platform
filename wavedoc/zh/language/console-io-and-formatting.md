@@ -26,7 +26,7 @@ fun main() {
 
 ## 占位符
 
-只有两个字符 `{}` 是占位符。
+`print` 和 `println` 支持 `{}`、`{d}`、`{x}`、`{c}`、`{s}` 和 `{p}`。`{:.N}` 将 `f32` 或 `f64` 输出为小数点后 N 位。
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-其他形式的花括号保留为纯文本。此语法中没有命名或编号的占位符。
+N 是非负十进制整数。示例输出 `1.25`。精度只影响显示。没有浮点类型上下文时，浮点字面量默认为 `f32`。`input` 不接受 `{:.N}`。
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## print 和 println
 

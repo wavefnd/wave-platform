@@ -26,7 +26,7 @@ fun main() {
 
 ## 자리표시자
 
-정확히 두 글자인 `{}`만 자리표시자입니다.
+`print`와 `println`은 `{}` 외에도 `{d}`, `{x}`, `{c}`, `{s}`, `{p}`를 지원합니다. `{:.N}`은 `f32`나 `f64`를 소수점 아래 N자리로 출력합니다.
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-다른 형태의 중괄호는 일반 텍스트로 남습니다. 이 문법에는 이름이나 번호가 붙은 자리표시자가 없습니다.
+N은 음이 아닌 십진 정수입니다. 아래 예제는 `1.25`를 출력합니다. 정밀도는 출력에만 적용됩니다. 타입 문맥이 없는 실수 리터럴의 기본 타입은 `f32`입니다. `input`에는 `{:.N}`을 사용할 수 없습니다.
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## print와 println
 

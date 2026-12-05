@@ -53,3 +53,5 @@ Bestätigen Sie den ausgewählten Pfad mit `wavec print std-path`. Wenn Sie std 
 ## Bahnsteiggrenze
 
 Unterscheiden Sie zwischen Rechenfunktionen wie String/Byte und OS-Funktionen wie Datei/Socket. Das Erkennen eines Ziels garantiert nicht, dass alle Hosts API bereitgestellt werden. Lesen Sie die Plattformeinträge für [Unterstützungsziel](/docs/de/whale/build-link-targets) und jeweils API gemeinsam. `std::sys` ist eine Schnittstelle auf niedrigerer Ebene und tragbare Programme verwenden zuerst das Modul auf höherer Ebene.
+
+Die Bindungen unter `std::libc` wurden entfernt. Deklarieren Sie C-Funktionen über FFI oder importieren Sie eine separate Bindungsbibliothek. Die Betriebssystem-APIs in `std::sys` bleiben verfügbar.

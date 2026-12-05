@@ -58,6 +58,12 @@ Tanda pub di depan fungsi di helpers menunjukkan bahwa fungsi tersebut dapat dii
 
 Untuk import lokal, ekstensi `.wave` dapat dihilangkan. Jika Anda membagi direktori, tulis path `./module` sesuai lokasinya. Jangan bingung antara jalur relatif lokal dengan jalur yang mengambil nama dependensi paket.
 
+Gunakan `import("pkg")` untuk `src/lib.wave` suatu dependensi dan `import("pkg::number")` untuk `src/number.wave`. Untuk mengakses direktori saudara `src` dari `tests`, petakan `pkg` dari akar proyek dengan perintah berikut. Impor lokal tidak boleh melewati `../`. Alat build dapat memeriksa kontrak kompiler dengan `wavec print vex-capabilities --format=json`.
+
+```shell
+wavec run tests/number_test.wave --dep=pkg=.
+```
+
 ## Pilih import dan alias
 
 Pemilihan import menyebabkan hanya nama publik yang diinginkan yang digunakan langsung di file saat ini. Jika ada konflik nama atau Anda ingin mengetahui modul mana yang memiliki fungsi tersebut, gunakan alias.

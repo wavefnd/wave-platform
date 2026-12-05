@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// fixedDouble is adapted from wavefnd/Wave v0.2.1-pre-beta src/runtime/wasm_host.mjs.
-export function fixedDouble(value: number) {
+// fixedDouble is adapted from wavefnd/Wave v0.0.1-alpha src/runtime/wasm_host.mjs.
+const outputLimit = 65536
+
+export function fixedDouble(value: number, precision = 6) {
+  if (!Number.isInteger(precision) || precision < 0 || precision > 2147483647) throw new RangeError("Invalid float precision.")
   const bits = new DataView(new ArrayBuffer(8));
   bits.setFloat64(0, value, true);
   const raw = bits.getBigUint64(0, true);
@@ -8,7 +11,11 @@ export function fixedDouble(value: number) {
   const exponent = Number((raw >> 52n) & 2047n);
   const fraction = raw & ((1n << 52n) - 1n);
   if (exponent === 2047) return sign + (fraction ? "nan" : "inf");
-  let scaled = (exponent ? fraction | (1n << 52n) : fraction) * 1000000n;
+  if (precision > outputLimit) throw new RangeError("Output limit exceeded (64 KiB).")
+  // A binary64 fraction is exact within 1074 decimal places. Pad any further zeros.
+  const places = Math.min(precision, 1074);
+  const scale = 10n ** BigInt(places);
+  let scaled = (exponent ? fraction | (1n << 52n) : fraction) * scale;
   const shift = exponent ? exponent - 1023 - 52 : -1074;
   if (shift >= 0) {
     scaled <<= BigInt(shift);
@@ -19,8 +26,9 @@ export function fixedDouble(value: number) {
     scaled = quotient + BigInt(twiceRemainder > divisor ||
       (twiceRemainder === divisor && (quotient & 1n) !== 0n));
   }
-  return sign + (scaled / 1000000n) + "." +
-    (scaled % 1000000n).toString().padStart(6, "0");
+  if (precision === 0) return sign + scaled;
+  return sign + (scaled / scale) + "." +
+    (scaled % scale).toString().padStart(places, "0").padEnd(precision, "0");
 }
 
 export class GuestExit {
@@ -45,7 +53,7 @@ export function createHost(getMemory: () => WebAssembly.Memory, input: string, e
   }
   function write(value: Uint8Array) {
     outputSize += value.length
-    if (outputSize > 65536) throw new Error('Output limit exceeded (64 KiB).')
+    if (outputSize > outputLimit) throw new Error('Output limit exceeded (64 KiB).')
     emit(decoder.decode(value, { stream: true }))
   }
   function cstring(at: number) {
@@ -75,11 +83,23 @@ export function createHost(getMemory: () => WebAssembly.Memory, input: string, e
       for (let i = 0; i < fmt.length; i++) {
         if (fmt[i] !== 37) continue
         chunk(fmt.subarray(start, i))
-        switch (fmt[++i]) {
+        let specifier = fmt[++i]
+        let precision = 6
+        if (specifier === 46) {
+          const digits = ++i
+          precision = 0
+          while (fmt[i] >= 48 && fmt[i] <= 57) {
+            precision = precision * 10 + fmt[i++] - 48
+            if (precision > 2147483647) throw new RangeError('Invalid float precision.')
+          }
+          specifier = fmt[i]
+          if (i === digits || specifier !== 102) throw new Error('Unsupported output format.')
+        }
+        switch (specifier) {
           case 37: string('%'); break
           case 115: chunk(cstring(Number(arg(4)))); break
           case 99: chunk(new Uint8Array([Number(arg(4)) & 255])); break
-          case 102: string(fixedDouble(Number(arg(8, true)))); break
+          case 102: string(fixedDouble(Number(arg(8, true)), precision)); break
           case 112: { const pointer = Number(arg(4)); string(pointer === 0 ? '(nil)' : `0x${pointer.toString(16)}`); break }
           default: throw new Error('Unsupported output format.')
         }

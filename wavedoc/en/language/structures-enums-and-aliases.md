@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ Execution result:
 
 ```text
 3
+7
 ```
 
-`self: Counter` is a parameter that receives a value. Using a method call notation does not automatically make it a method that modifies the original. Please read together the type of self and what it does in the text.
+A first parameter of type `Counter` receives a value. For `ptr<Counter>`, pass the address with `(&counter).add(4)` to update the original field. The receiver can have any name. The two calls to `current` show the value before and after the update.
 
 You can't expect a field to have only a valid state just because you attached a method to it. If there are invalid combinations that the user can create with public fields, your function should check for them or provide a creation rule.
+
+## Inspect member declarations in the parser
+
+Save these declarations as `item.wave`. Use `--emit=ast` to inspect explicit `pub`, `priv`, and `protected` on fields or methods and the qualified contract name `gfx::Renderer`. A word such as `priv` can still be an identifier outside its modifier position.
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave` and code-generating builds report `E3001` at the first explicit member access modifier. Qualified contract implementations also have parser support only in this release. Module-level `pub` continues to expose declarations to other modules.
 
 ## Name the state with enum
 

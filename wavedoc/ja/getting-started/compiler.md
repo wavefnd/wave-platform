@@ -148,3 +148,14 @@ wavec --std-root /absolute/path/to/std run main.wave
 指定されたstdパスはインストールパスより優先され、誤ったパスまたは互換性のないstdの場合は失敗します。他のインストールのstdに自動的に置き換えられません。コンパイラに対応するstdを選択してください。
 
 出力 `-o`にはソース・入力ファイルと異なるパスを使用します。 `check`はランタイム動作まで確認しないため、[練習](/docs/ja/practice/input-calculator)では実行結果も確認します。
+
+## Whale IR を確認する
+
+既定のバックエンドは LLVM です。Linux amd64 では `--whale` と `-O0` を指定すると、対応するスカラー演算、直接呼び出し、制御フローを検証済みのテキスト IR に変換できます。`fun main() -> i32 { return 7; }` を `scalar.wave` に保存すると、次のビルドで `out/scalar.wir` が生成されます。
+
+```shell
+wavec --whale check scalar.wave -O0
+wavec --whale build scalar.wave -O0 --emit=ir --out-dir out
+```
+
+`--whale check` はバックエンドが対応しているかも検査します。このバックエンドでは構造体、ポインター、コンソール入出力、ネイティブ実行ファイルの生成は未対応です。

@@ -45,9 +45,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Test pinned Wave and latest Vex installer and recovery
         shell: powershell
         run: ./frontend/tests/install_latest_test.ps1
+
+      - name: Install the published package when the Windows installer changes
+        shell: powershell
+        run: |
+          $changed = git diff --name-only HEAD^ HEAD -- frontend/public/install.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot determine installer changes.' }
+          if (-not $changed) { return }
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -property installationPath
+          if (-not $vs) { throw 'Visual Studio is required to run the installed compiler.' }
+          $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch $arch -HostArch $arch -SkipAutomaticLocation
+          $env:WAVE_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'Wave alpha/bin'
+          & ./frontend/public/install.ps1 -WithoutVex -NoModifyPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   build-and-test:
     runs-on: ubuntu-latest

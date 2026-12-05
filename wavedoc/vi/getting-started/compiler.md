@@ -148,3 +148,14 @@ wavec --std-root /absolute/path/to/std run main.wave
 Đường dẫn std được chỉ định sẽ được ưu tiên hơn đường dẫn cài đặt và sẽ thất bại nếu đường dẫn không chính xác hoặc không tương thích với std. Nó không tự động thay thế std từ các cài đặt khác. Chọn std tương ứng với trình biên dịch của bạn.
 
 Đối với đầu ra `-o`, một đường dẫn khác được sử dụng với tệp nguồn/đầu vào. Vì `check` không kiểm tra hoạt động trong thời gian chạy nên [luyện tập](/docs/vi/practice/input-calculator) cũng kiểm tra kết quả thực thi.
+
+## Xem IR của Whale
+
+LLVM là backend mặc định. Trên Linux amd64, `--whale` với `-O0` xuất IR dạng văn bản đã được xác minh cho các phép toán vô hướng, lời gọi trực tiếp và luồng điều khiển được hỗ trợ. Lưu `fun main() -> i32 { return 7; }` thành `scalar.wave`. Lệnh biên dịch ghi kết quả vào `out/scalar.wir`.
+
+```shell
+wavec --whale check scalar.wave -O0
+wavec --whale build scalar.wave -O0 --emit=ir --out-dir out
+```
+
+`--whale check` cũng kiểm tra khả năng hỗ trợ của backend. Backend này chưa hỗ trợ cấu trúc, con trỏ, I/O trên bảng điều khiển hay tạo tệp thực thi native.

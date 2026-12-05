@@ -50,3 +50,5 @@ Linux/macOS 셸에서는 실행 직후 `echo $?`, PowerShell에서는 `$LASTEXIT
 비밀번호·토큰·개인 파일 내용은 제거합니다. 최소 예제를 줄일 때 문제가 없어지면 마지막으로 제거한 요소가 단서입니다. `--error-format=json`은 도구가 진단을 수집할 때 사용할 수 있습니다.
 
 [설치](/docs/ko/getting-started/install) · [컴파일러 명령](/docs/ko/getting-started/compiler) · [타깃과 링크](/docs/ko/whale/build-link-targets)
+
+`--error-format=json`은 표준 오류에 진단 하나당 JSON 한 줄을 기록합니다. 소스 진단의 `span.start`와 `span.end`는 UTF-8 바이트 단위의 반열린 범위이며, `line`과 `column`은 1부터 시작하는 유니코드 스칼라 좌표입니다. `related`에는 이전 선언 등 관련 위치가 들어갑니다.

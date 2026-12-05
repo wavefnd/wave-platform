@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ Resultado de la ejecución:
 
 ```text
 3
+7
 ```
 
-`self: Counter` es un parámetro que recibe un valor. El uso de una notación de llamada a un método no lo convierte automáticamente en un método que modifica el original. Lean juntos el tipo de self y lo que hace en el texto.
+Un primer parámetro de tipo `Counter` recibe un valor. Con `ptr<Counter>`, `(&counter).add(4)` pasa la dirección y modifica el campo original. El receptor puede tener cualquier nombre. Las dos llamadas a `current` muestran el valor antes y después del cambio.
 
 No se puede esperar que un campo tenga solo un estado válido solo porque le adjuntó un método. Si hay combinaciones no válidas que el usuario puede crear con campos públicos, su función debe verificarlas o proporcionar una regla de creación.
+
+## Inspeccionar las declaraciones de miembros
+
+Guarda estas declaraciones en `item.wave`. Usa `--emit=ast` para ver los modificadores explícitos `pub`, `priv` y `protected` en campos o métodos y el nombre de contrato calificado `gfx::Renderer`. Palabras como `priv` siguen siendo identificadores fuera de la posición de modificador.
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave` y la generación de código señalan el primer modificador de acceso explícito con `E3001`. Esta versión también limita las implementaciones de contratos calificados al análisis sintáctico. A nivel de módulo, `pub` sigue exponiendo declaraciones a otros módulos.
 
 ## Nombra el estado con enum
 

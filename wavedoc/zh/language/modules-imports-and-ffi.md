@@ -58,6 +58,12 @@ helpers中函数前面的pub表示可以被其他模块导入。不需要对外�
 
 对于本地import，可以省略`.wave`扩展名。如果划分了目录，则根据位置写出路径`./module`。不要将本地相对路径与获取包依赖项名称的路径混淆。
 
+用 `import("pkg")` 导入依赖的 `src/lib.wave`，用 `import("pkg::number")` 导入 `src/number.wave`。要从 `tests` 访问同级的 `src`，请在项目根目录用以下命令映射 `pkg`。本地导入不能通过 `../` 越界。构建工具可通过 `wavec print vex-capabilities --format=json` 查询编译器接口。
+
+```shell
+wavec run tests/number_test.wave --dep=pkg=.
+```
+
 ## 选择import和别名
 
 选择 import 只会导致在当前文件中直接使用所需的公共名称。如果存在名称冲突或者您想显示该函数属于哪个模块，请使用别名。

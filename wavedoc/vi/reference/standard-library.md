@@ -53,3 +53,5 @@ Xác nhận đường dẫn đã chọn bằng `wavec print std-path`. Khi sử 
 ## biên giới nền tảng
 
 Phân biệt giữa các hàm tính toán như chuỗi/byte và các hàm OS như tệp/socket. Việc nhận ra mục tiêu không đảm bảo rằng tất cả các máy chủ API sẽ được cung cấp. Đọc các mục nhập nền tảng cho [Mục tiêu hỗ trợ](/docs/vi/whale/build-link-targets) và mỗi API cùng nhau. `std::sys` là giao diện cấp thấp hơn và các chương trình di động sẽ sử dụng mô-đun cấp cao hơn trước tiên.
+
+Các liên kết `std::libc` đã được bỏ. Hãy khai báo hàm C qua FFI hoặc nhập một thư viện liên kết riêng. Các API hệ điều hành trong `std::sys` vẫn có thể dùng được.

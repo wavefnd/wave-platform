@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ fun main() {
 
 ```text
 3
+7
 ```
 
-`self: Counter`は値を受け取るパラメータです。メソッド呼び出し表記を書くと自動的に元を変更するメソッドになるわけではありません。 selfの種類と本文で行う作業を一緒にお読みください。
+最初の引数が `Counter` なら値を渡します。`ptr<Counter>` なら `(&counter).add(4)` のようにアドレスを渡すと元のフィールドを更新できます。レシーバーの名前は任意です。2 回の `current` の呼び出しで更新前後の値を確認できます。
 
 メソッドを付けたため、フィールドが有効な状態のみを持つとは期待できません。パブリックフィールドでユーザーが作成できる不適切な組み合わせがある場合は、関数でチェックするか、生成ルールを提供する必要があります。
+
+## メンバー宣言の構文を調べる
+
+以下の宣言を `item.wave` に保存します。`--emit=ast` でフィールドやメソッドに明示した `pub`、`priv`、`protected` と、修飾された契約名 `gfx::Renderer` を確認できます。`priv` などの語は修飾子の位置以外では識別子として使えます。
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave` およびコード生成では、最初の明示的なメンバーアクセス修飾子で `E3001` が出ます。このリリースでは修飾された契約の実装も構文解析のみ対応しています。モジュールレベルの `pub` は従来どおり宣言を他のモジュールに公開します。
 
 ## enumで状態に名前を付ける
 

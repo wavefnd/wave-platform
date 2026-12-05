@@ -59,7 +59,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 ```shell
 wavec --version
+wavec print std-path
 ```
+
+이 설치기가 선택하는 릴리즈는 `v0.0.1-alpha`입니다. `wavec print std-path`로 현재 컴파일러 옆의 `std` 디렉터리를 확인하세요. 이전 버전의 홈 디렉터리에 있는 표준 라이브러리는 그대로 둘 수 있습니다.
 
 원하는 디렉터리에 일반 텍스트 파일 `main.wave`를 만들고 아래 전체 프로그램을 저장하세요. 파일 이름이 `main.wave.txt`가 아닌지 확인하세요.
 

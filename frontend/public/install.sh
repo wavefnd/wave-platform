@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Wave installer channel policy: pinned-0.2.1-v1
+# Wave installer channel policy: pinned-0.0.1-alpha-v1
 
 info() { printf '[info] %s\n' "$*"; }
 fail() { printf '[error] %s\n' "$*" >&2; exit 1; }
 manual_only() {
-    fail 'This installer installs Wave v0.2.1-pre-beta. Install older versions or Nightly manually: https://github.com/wavefnd/Wave/releases'
+    fail 'This installer installs Wave v0.0.1-alpha. Install older versions or Nightly manually: https://github.com/wavefnd/Wave/releases'
 }
 usage() {
     cat <<'HELP'
-Wave Toolchain Installer — Wave v0.2.1-pre-beta
+Wave Toolchain Installer — Wave v0.0.1-alpha
 Usage: bash install.sh [latest] [--with-vex | --without-vex] [--no-modify-path]
   Default: install Wave and install Vex when its latest release supports this platform.
   --with-vex       Require Vex; fail before installation if its package is absent.
   --without-vex    Install Wave only.
   --no-modify-path Leave shell configuration unchanged.
   WAVE_INSTALL_DIR overrides the dedicated installation directory (~/.wave/bin).
-  Matching std is also installed at ~/.wave/lib/wave/std for the pinned compiler.
+  The matching std directory is installed beside wavec.
 Older versions and Nightly: download manually from https://github.com/wavefnd/Wave/releases
 HELP
 }
@@ -45,8 +45,8 @@ latest_release() {
 }
 pinned_wave_release() {
     local release
-    release="$(fetch -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.2.1-pre-beta')" || fail 'Cannot fetch pinned Wave release.'
-    jq -e '.tag_name == "v0.2.1-pre-beta" and .draft == false' >/dev/null <<< "$release" || fail 'Pinned Wave release metadata does not match.'
+    release="$(fetch -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.0.1-alpha')" || fail 'Cannot fetch pinned Wave release.'
+    jq -e '.tag_name == "v0.0.1-alpha" and .draft == false' >/dev/null <<< "$release" || fail 'Pinned Wave release metadata does not match.'
     printf '%s\n' "$release"
 }
 asset() {
@@ -106,10 +106,15 @@ configure_path() {
     info "PATH configured in $rc. Open a new terminal to use Wave."
 }
 verify_installation() {
-    local directory="$1" target="$2" with_vex="$3" work="$4" actual
+    local directory="$1" target="$2" with_vex="$3" work="$4" actual std_path
     "$directory/wavec" --version || return 1
     actual="$("$directory/wavec" print target-spec --format=json | jq -er .triple)" || return 1
     [[ "$actual" == "$target" ]] || { printf 'Expected %s; compiler reports %s\n' "$target" "$actual" >&2; return 1; }
+    std_path="$("$directory/wavec" print std-path)" || return 1
+    [[ -d "$std_path" && "$std_path" -ef "$directory/std" ]] || {
+        printf 'Expected bundled std at %s/std; compiler reports %s\n' "$directory" "$std_path" >&2
+        return 1
+    }
     cat > "$work/install-smoke.wave" <<'WAVE'
 import("std::mem::layout")::{size_of};
 fun main() -> i32 {
@@ -161,21 +166,19 @@ main() {
     fi
     info "Wave $wave_version / $WAVE_TARGET"
     info "Install directory: $INSTALL_DIR"
-    local parent std_parent std_lock compiler_compare std_compare
-    STD_DIR="$HOME/.wave/lib/wave/std"
-    [[ ! -L "$STD_DIR" ]] || fail 'The std installation directory must not be a symbolic link.'
-    if [[ -e "$STD_DIR" && ! -f "$STD_DIR/manifest.json" ]]; then
-        fail "Refusing to replace a directory not managed by Wave std: $STD_DIR"
-    fi
+    local parent legacy_std compiler_compare std_compare
     parent="$(dirname "$INSTALL_DIR")"
-    std_parent="$(dirname "$STD_DIR")"
-    mkdir -p "$parent" "$std_parent"
+    mkdir -p "$parent"
     parent="$(cd "$parent" && pwd -P)"
-    std_parent="$(cd "$std_parent" && pwd -P)"
     INSTALL_DIR="$parent/${INSTALL_DIR##*/}"
-    STD_DIR="$std_parent/std"
+    legacy_std="$(cd "$HOME" && pwd -P)/.wave/lib/wave/std"
+    if [[ -d "$legacy_std" ]]; then
+        legacy_std="$(cd "$legacy_std" && pwd -P)"
+    elif [[ -d "${legacy_std%/*}" ]]; then
+        legacy_std="$(cd "${legacy_std%/*}" && pwd -P)/std"
+    fi
     compiler_compare="$INSTALL_DIR/"
-    std_compare="$STD_DIR/"
+    std_compare="$legacy_std/"
     # macOS volumes may ignore case, including a not-yet-created final component.
     if [[ "$os" == Darwin ]]; then
         compiler_compare="$(printf '%s' "$compiler_compare" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
@@ -191,20 +194,15 @@ main() {
         /bin|/sbin|/usr/bin|/usr/sbin|/usr/local/bin|/usr/local/sbin)
             fail 'Do not replace a shared system binary directory.' ;;
     esac
-    info "Std directory: $STD_DIR"
+    info "Std directory: $INSTALL_DIR/std"
     LOCK_DIR="$INSTALL_DIR.install-lock"
     mkdir "$LOCK_DIR" 2>/dev/null || fail "Another install may be running ($LOCK_DIR). If it was interrupted, inspect the directory before retrying."
-    TMP_DIR=''; STD_TMP_DIR=''; STD_LOCK_DIR=''
-    ACTIVATING=false; STD_ACTIVATING=false; COMMITTED=false
+    TMP_DIR=''
+    ACTIVATING=false; COMMITTED=false
     trap cleanup EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    # Different custom compiler directories still share the pinned compiler's std.
-    std_lock="$STD_DIR.install-lock"
-    mkdir "$std_lock" 2>/dev/null || fail "Another std install may be running ($std_lock). If it was interrupted, inspect the directory before retrying."
-    STD_LOCK_DIR="$std_lock"
     TMP_DIR="$(mktemp -d "$parent/.wave-install.XXXXXX")"
-    STD_TMP_DIR="$(mktemp -d "$std_parent/.wave-std.XXXXXX")"
     info '[1/4] Downloading and verifying packages'
     fetch "https://github.com/wavefnd/Wave/releases/download/$wave_version/$wave_name" -o "$TMP_DIR/wave.tar.gz"
     verify_hash "$TMP_DIR/wave.tar.gz" "$(jq -r '.digest | sub("^sha256:"; "")' <<< "$wave_asset")"
@@ -218,9 +216,6 @@ main() {
     local package="$TMP_DIR/wave/${wave_name%.tar.gz}"
     [[ -f "$package/wavec" && -d "$package/llvm/bin" && -f "$package/std/manifest.json" ]] || fail 'Wave package is missing compiler, LLVM or bundled std.'
     cp -R "$package"/. "$TMP_DIR/stage/"
-    # Stage std beside its destination so activation and recovery stay on one filesystem.
-    mkdir "$STD_TMP_DIR/stage"
-    cp -R "$package/std"/. "$STD_TMP_DIR/stage/"
     if [[ "$install_vex" == true ]]; then
         mkdir "$TMP_DIR/vex"; tar -xzf "$TMP_DIR/vex.tar.gz" -C "$TMP_DIR/vex"
         package="$TMP_DIR/vex/${vex_name%.tar.gz}"
@@ -236,9 +231,6 @@ main() {
     if [[ -d "$INSTALL_DIR" ]]; then mv "$INSTALL_DIR" "$TMP_DIR/previous"; fi
     ACTIVATING=true
     mv "$TMP_DIR/stage" "$INSTALL_DIR"
-    if [[ -d "$STD_DIR" ]]; then mv "$STD_DIR" "$STD_TMP_DIR/previous"; fi
-    STD_ACTIVATING=true
-    mv "$STD_TMP_DIR/stage" "$STD_DIR"
     info '[4/4] Checking compiler, default std and runtime'
     verify_installation "$INSTALL_DIR" "$WAVE_TARGET" "$install_vex" "$TMP_DIR" \
         || fail 'Installation check failed; restoring the previous installation. Check system prerequisites (glibc/system libraries, Apple Command Line Tools, or a compatible FreeBSD base).'
@@ -263,21 +255,15 @@ restore_tree() {
     fi
 }
 cleanup() {
-    local status=$? keep_compiler=false keep_std=false
+    local status=$? keep_compiler=false
     trap - EXIT
     if [[ "$COMMITTED" != true ]]; then
-        # Try both recoveries even if one fails; never discard an unrestored backup.
-        restore_tree "$STD_ACTIVATING" "$STD_DIR" "$STD_TMP_DIR" || keep_std=true
         restore_tree "$ACTIVATING" "$INSTALL_DIR" "$TMP_DIR" || keep_compiler=true
     fi
-    if [[ "$keep_std" == true || "$keep_compiler" == true ]]; then status=1; fi
-    if [[ -n "$STD_TMP_DIR" && "$keep_std" == false ]]; then
-        rm -rf "$STD_TMP_DIR" || status=1
-    fi
+    if [[ "$keep_compiler" == true ]]; then status=1; fi
     if [[ -n "$TMP_DIR" && "$keep_compiler" == false ]]; then
         rm -rf "$TMP_DIR" || status=1
     fi
-    if [[ -n "$STD_LOCK_DIR" ]]; then rmdir "$STD_LOCK_DIR" 2>/dev/null || true; fi
     rmdir "$LOCK_DIR" 2>/dev/null || true
     exit "$status"
 }

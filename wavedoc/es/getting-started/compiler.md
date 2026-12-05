@@ -148,3 +148,14 @@ wavec --std-root /absolute/path/to/std run main.wave
 La ruta std especificada tiene prioridad sobre la ruta de instalación y fallará si la ruta es incorrecta o incompatible con std. No reemplaza automáticamente std de otras instalaciones. Seleccione std que corresponda a su compilador.
 
 Para la salida `-o`, se utiliza una ruta diferente a la del archivo fuente/entrada. Dado que `check` no verifica la operación en tiempo de ejecución, [practica](/docs/es/practice/input-calculator) también verifica los resultados de la ejecución.
+
+## Inspeccionar la IR de Whale
+
+LLVM es el backend predeterminado. En Linux amd64, `--whale` con `-O0` emite IR textual verificada para operaciones escalares, llamadas directas y flujo de control admitidos. Guarda `fun main() -> i32 { return 7; }` como `scalar.wave`. La compilación escribe `out/scalar.wir`.
+
+```shell
+wavec --whale check scalar.wave -O0
+wavec --whale build scalar.wave -O0 --emit=ir --out-dir out
+```
+
+`--whale check` también comprueba la compatibilidad con el backend. Este backend no admite estructuras, punteros, E/S de consola ni la generación de ejecutables nativos.

@@ -50,3 +50,5 @@ Relative file paths are affected by the executable working directory rather than
 Passwords, tokens, and personal file contents are removed. If the problem goes away when you reduce the minimal example, the last element you removed is the clue. `--error-format=json` is available when the tool collects diagnostics.
 
 [Installation](/docs/en/getting-started/install) · [compiler command](/docs/en/getting-started/compiler) · [Targets and Links](/docs/en/whale/build-link-targets)
+
+`--error-format=json` writes one JSON diagnostic per line on stderr. In a source diagnostic, `span.start` and `span.end` delimit a half-open range of UTF-8 bytes. Lines and columns count Unicode scalar positions starting at one. The `related` array can point to an earlier declaration or another source location.

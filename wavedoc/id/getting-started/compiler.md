@@ -148,3 +148,14 @@ wavec --std-root /absolute/path/to/std run main.wave
 Jalur std yang ditentukan lebih diutamakan daripada jalur instalasi, dan akan gagal jika jalur tersebut salah atau tidak kompatibel dengan std. Itu tidak secara otomatis menggantikan std dari instalasi lain. Pilih std yang sesuai dengan kompiler Anda.
 
 Untuk keluaran `-o`, jalur yang berbeda digunakan dari file sumber/input. Karena `check` tidak memeriksa operasi runtime, [berlatih](/docs/id/practice/input-calculator) juga memeriksa hasil eksekusi.
+
+## Memeriksa IR Whale
+
+LLVM adalah backend bawaan. Di Linux amd64, `--whale` dengan `-O0` menghasilkan IR teks terverifikasi untuk operasi skalar, panggilan langsung, dan alur kontrol yang didukung. Simpan `fun main() -> i32 { return 7; }` sebagai `scalar.wave`. Hasil kompilasi ditulis ke `out/scalar.wir`.
+
+```shell
+wavec --whale check scalar.wave -O0
+wavec --whale build scalar.wave -O0 --emit=ir --out-dir out
+```
+
+`--whale check` juga memeriksa dukungan backend. Backend ini belum mendukung struktur, pointer, I/O konsol, atau keluaran berupa program native.

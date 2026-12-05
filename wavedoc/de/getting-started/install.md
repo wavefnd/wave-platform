@@ -59,7 +59,10 @@ Der Installer kompiliert und startet ein kleines Programm mit der enthaltenen st
 
 ```shell
 wavec --version
+wavec print std-path
 ```
+
+Die Installer verwenden `v0.0.1-alpha`. Mit `wavec print std-path` findet man das Verzeichnis `std` neben dem Compiler. Die Standardbibliothek der vorherigen Version kann im Home-Verzeichnis bleiben.
 
 Erstellen Sie in einem Verzeichnis Ihrer Wahl eine reine Textdatei namens `main.wave` und speichern Sie darin das vollständige Programm unten. Achten Sie darauf, dass die Datei nicht `main.wave.txt` heißt.
 

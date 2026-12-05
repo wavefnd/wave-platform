@@ -26,7 +26,7 @@ Setiap kalimat diakhiri dengan `;`. Argumen pertama harus berupa string literal.
 
 ## pengganti
 
-Hanya dua karakter, `{}`, yang merupakan placeholder.
+`print` dan `println` menerima `{}`, `{d}`, `{x}`, `{c}`, `{s}`, dan `{p}`. Gunakan `{:.N}` untuk menampilkan `f32` atau `f64` dengan N angka setelah tanda desimal.
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-Bentuk kurung kurawal lainnya dibiarkan sebagai teks biasa. Tidak ada placeholder yang diberi nama atau diberi nomor dalam tata bahasa ini.
+N adalah bilangan bulat desimal nonnegatif. Contoh ini menghasilkan `1.25`. Presisi hanya memengaruhi keluaran. Tipe bawaan literal pecahan adalah `f32` jika konteks tidak menentukan tipe pecahan. `input` tidak menerima `{:.N}`.
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## print dan println
 

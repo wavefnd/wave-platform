@@ -148,3 +148,14 @@ wavec --std-root /absolute/path/to/std run main.wave
 The specified std path takes precedence over the installation path, and will fail if the path is incorrect or incompatible with std. It does not automatically replace std from other installations. Select std that corresponds to your compiler.
 
 For output `-o`, a different path is used than the source/input file. Since `check` does not check the runtime operation, [practice](/docs/en/practice/input-calculator) also checks the execution results.
+
+## Inspect Whale IR
+
+LLVM is the default backend. On Linux amd64, `--whale` at `-O0` emits verified textual IR for supported scalar operations, direct calls, and control flow. Save `fun main() -> i32 { return 7; }` as `scalar.wave`. The build writes `out/scalar.wir`.
+
+```shell
+wavec --whale check scalar.wave -O0
+wavec --whale build scalar.wave -O0 --emit=ir --out-dir out
+```
+
+`--whale check` also checks backend support. Structs, pointers, console I/O, and native executable output are unsupported by this backend.

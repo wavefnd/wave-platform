@@ -53,3 +53,5 @@ Confirme la ruta seleccionada con `wavec print std-path`. Cuando utilice std des
 ## borde de la plataforma
 
 Distinga entre funciones computacionales como cadena/byte y funciones OS como archivo/socket. Reconocer un objetivo no garantiza que se proporcionen todos los hosts API. Lea las entradas de la plataforma para [Objetivo de soporte](/docs/es/whale/build-link-targets) y cada API juntas. `std::sys` es una interfaz de nivel inferior y los programas portátiles utilizarán primero el módulo de nivel superior.
+
+Se eliminaron los enlaces de `std::libc`. Declara las funciones de C mediante FFI o importa una biblioteca de enlaces independiente. Las API del sistema operativo en `std::sys` siguen disponibles.

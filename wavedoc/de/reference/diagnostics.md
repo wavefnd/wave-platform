@@ -50,3 +50,5 @@ Relative Dateipfade werden vom Arbeitsverzeichnis der ausführbaren Datei und ni
 Passwörter, Token und persönliche Dateiinhalte werden entfernt. Wenn das Problem verschwindet, wenn Sie das Minimalbeispiel reduzieren, ist das letzte entfernte Element der Hinweis. `--error-format=json` ist verfügbar, wenn das Tool Diagnosedaten erfasst.
 
 [Installation](/docs/de/getting-started/install) · [Compiler-Befehl](/docs/de/getting-started/compiler) · [Ziele und Links](/docs/de/whale/build-link-targets)
+
+`--error-format=json` schreibt jede Diagnose als eigene JSON-Zeile auf stderr. `span.start` und `span.end` begrenzen einen halboffenen Bereich in UTF-8-Bytes. Zeilen und Spalten werden ab eins gezählt, Spalten in Unicode-Skalarwerten. `related` verweist etwa auf eine frühere Deklaration.

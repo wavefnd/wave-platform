@@ -148,3 +148,14 @@ wavec --std-root /absolute/path/to/std run main.wave
 指定的std路径优先于安装路径，如果路径不正确或与std不兼容，将会失败。它不会自动替换其他安装中的std。选择与您的编译器相对应的std。
 
 对于输出`-o`，使用与源/输入文件不同的路径。由于`check`不检查运行时操作，因此[练习](/docs/zh/practice/input-calculator)也会检查执行结果。
+
+## 查看 Whale IR
+
+默认后端为 LLVM。在 Linux amd64 上，`--whale` 配合 `-O0` 可为受支持的标量运算、直接调用和控制流生成经过验证的文本 IR。将 `fun main() -> i32 { return 7; }` 保存为 `scalar.wave`，构建结果将写入 `out/scalar.wir`。
+
+```shell
+wavec --whale check scalar.wave -O0
+wavec --whale build scalar.wave -O0 --emit=ir --out-dir out
+```
+
+`--whale check` 还会检查后端支持范围。此后端不支持结构体、指针、控制台输入输出或生成原生可执行文件。

@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ Hasil eksekusi:
 
 ```text
 3
+7
 ```
 
-`self: Counter` adalah parameter yang menerima nilai. Menggunakan notasi pemanggilan metode tidak secara otomatis menjadikannya metode yang memodifikasi metode asli. Silakan baca bersama-sama jenis self dan fungsinya dalam teks.
+Parameter pertama bertipe `Counter` menerima nilai. Untuk `ptr<Counter>`, panggilan `(&counter).add(4)` meneruskan alamat sehingga kolom asli berubah. Nama penerima bebas. Kedua panggilan `current` menunjukkan nilai sebelum dan sesudah perubahan.
 
 Anda tidak dapat mengharapkan suatu bidang hanya memiliki status valid hanya karena Anda melampirkan metode ke dalamnya. Jika ada kombinasi tidak valid yang dapat dibuat pengguna dengan kolom publik, fungsi Anda harus memeriksanya atau memberikan aturan pembuatan.
+
+## Memeriksa deklarasi anggota pada pohon sintaks
+
+Simpan deklarasi berikut sebagai `item.wave`. Gunakan `--emit=ast` untuk melihat `pub`, `priv`, dan `protected` yang ditulis secara eksplisit pada kolom atau metode serta nama kontrak berkualifikasi `gfx::Renderer`. Kata seperti `priv` tetap dapat digunakan sebagai pengenal di luar posisi pengubah.
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave` dan proses pembuatan kode melaporkan `E3001` pada pengubah akses anggota eksplisit pertama. Implementasi kontrak berkualifikasi juga hanya didukung pada tahap penguraian sintaks dalam rilis ini. Pada tingkat modul, `pub` tetap membuka deklarasi bagi modul lain.
 
 ## Beri nama negara bagian tersebut dengan enum
 

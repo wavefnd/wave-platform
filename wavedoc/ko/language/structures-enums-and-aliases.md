@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ fun main() {
 
 ```text
 3
+7
 ```
 
-`self: Counter`는 값을 받는 매개변수입니다. 메서드 호출 표기를 쓴다고 자동으로 원본을 수정하는 메서드가 되는 것은 아닙니다. self의 타입과 본문에서 수행하는 작업을 함께 읽으십시오.
+첫 매개변수가 `Counter`이면 값을 전달합니다. `ptr<Counter>`이면 `(&counter).add(4)`처럼 주소를 전달해 원본 필드를 수정합니다. 수신자의 이름은 자유롭게 정할 수 있습니다. 아래 두 번의 출력에서 변경 전후 값을 확인할 수 있습니다.
 
 메서드를 붙였다는 이유로 필드가 유효한 상태만 가질 것이라고 기대할 수도 없습니다. 공개 필드로 사용자가 만들 수 있는 잘못된 조합이 있다면 함수에서 검사하거나 생성 규칙을 제공해야 합니다.
+
+## 파서로 멤버 선언 살펴보기
+
+아래 선언을 `item.wave`로 저장하세요. `--emit=ast`로 필드와 메서드에 명시한 `pub`, `priv`, `protected`와 한정된 계약 이름 `gfx::Renderer`를 확인할 수 있습니다. `priv` 같은 이름은 선언 지정자가 아닌 위치에서 여전히 식별자로 사용할 수 있습니다.
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave`와 코드 생성 빌드는 첫 번째 명시적 멤버 접근 지정자에서 `E3001`을 냅니다. 한정된 계약 구현도 이 버전에서는 구문만 검사할 수 있습니다. 기존 모듈 수준의 `pub`는 계속 다른 모듈에서 사용할 선언을 공개합니다.
 
 ## enum으로 상태에 이름 붙이기
 

@@ -58,6 +58,12 @@ pub ở phía trước hàm trong helpers cho biết rằng nó có thể đư�
 
 Đối với import cục bộ, có thể bỏ qua phần mở rộng `.wave`. Nếu bạn chia thư mục, hãy viết đường dẫn `./module` theo vị trí. Đừng nhầm lẫn các đường dẫn tương đối cục bộ với các đường dẫn tìm nạp tên của các gói phụ thuộc.
 
+Dùng `import("pkg")` cho `src/lib.wave` của một phụ thuộc và `import("pkg::number")` cho `src/number.wave`. Để truy cập thư mục ngang cấp `src` từ `tests`, ánh xạ `pkg` tại thư mục gốc dự án như lệnh dưới đây. Nhập mô-đun cục bộ không cho phép đi qua `../`. Công cụ xây dựng có thể truy vấn giao diện của trình biên dịch bằng `wavec print vex-capabilities --format=json`.
+
+```shell
+wavec run tests/number_test.wave --dep=pkg=.
+```
+
 ## Chọn import và bí danh
 
 Lựa chọn import chỉ khiến các tên công khai mong muốn được sử dụng trực tiếp trong tệp hiện tại. Nếu có xung đột về tên hoặc bạn muốn tiết lộ chức năng đó thuộc về mô-đun nào, hãy sử dụng bí danh.

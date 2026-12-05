@@ -1,4 +1,4 @@
-export const WAVE_VERSION = '0.2.1-pre-beta'
+export const WAVE_VERSION = '0.0.1-alpha'
 export const MAX_SOURCE_BYTES = 32768
 
 export function diagnosticText(text: string): string {

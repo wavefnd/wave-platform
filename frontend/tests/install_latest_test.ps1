@@ -30,9 +30,9 @@ $script:Responses = @(
 Assert ((Get-LatestRelease 'wavefnd/Wave').tag_name -eq 'v1.1.0-alpha') 'latest public version'
 $script:Responses = @()
 Must-Fail { Get-LatestRelease 'wavefnd/Wave' }
-$script:Responses = @{tag_name='v0.2.1-pre-beta';draft=$false}
-Assert ((Get-PinnedWaveRelease).tag_name -eq 'v0.2.1-pre-beta') 'pinned Wave release'
-foreach ($wrong in @(@{tag_name='nightly';draft=$false}, @{tag_name='v0.2.1-pre-beta';draft=$true})) {
+$script:Responses = @{tag_name='v0.0.1-alpha';draft=$false}
+Assert ((Get-PinnedWaveRelease).tag_name -eq 'v0.0.1-alpha') 'pinned Wave release'
+foreach ($wrong in @(@{tag_name='nightly';draft=$false}, @{tag_name='v0.0.1-alpha';draft=$true})) {
     $script:Responses = $wrong
     Must-Fail { Get-PinnedWaveRelease } '*does not match*'
 }
@@ -78,36 +78,30 @@ try {
             return ('{"triple":"' + $script:Target + '"}')
         }
         if ($Arguments[0] -eq 'print' -and $Arguments[1] -eq 'std-path') {
-            if ($script:Failure -eq 'std-path') { return (Join-Path $temp 'wrong std') }
-            return Get-LegacyStdRoot
+            $reported = Join-Path (Split-Path -Parent $Executable) 'std'
+            if ($script:Failure -eq 'std-path') { $reported = Join-Path $temp 'wrong std' }
+            if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+                if ($reported.StartsWith('\\')) { return '\\?\UNC\' + $reported.Substring(2) }
+                return '\\?\' + $reported
+            }
+            return $reported
         }
         Assert ($Arguments[0] -eq 'run' -and $Arguments.Count -eq 2) 'smoke must use default std without an override'
-        Assert ((Get-Content -LiteralPath (Join-Path (Get-LegacyStdRoot) 'manifest.json')) -eq '{"fixture":"packaged std"}') 'default std does not match package'
         Assert ((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $Executable) 'std/manifest.json')) -eq '{"fixture":"packaged std"}') 'bundled std absent'
         Assert ((Get-Content -LiteralPath $Executable) -eq 'new compiler') 'new compiler absent'
-        if ($script:Failure -in @('smoke','restore-compiler','restore-std')) { throw 'smoke fixture failure' }
+        if ($script:Failure -in @('smoke','restore-compiler')) { throw 'smoke fixture failure' }
     }
     function Move-Item($LiteralPath, $Destination) {
         $leaf = Split-Path -Leaf $LiteralPath
-        if ($leaf -eq 'stage') {
-            if ($Destination -eq (Get-LegacyStdRoot)) {
-                Assert ((Split-Path -Parent (Split-Path -Parent $LiteralPath)) -eq (Split-Path -Parent (Get-LegacyStdRoot))) 'std staged on the wrong filesystem'
-                if ($script:Failure -eq 'activate-std') { throw 'std activation fixture failure' }
-            } elseif ($Destination -eq $env:WAVE_INSTALL_DIR -and $script:Failure -eq 'activate-compiler') {
-                throw 'compiler activation fixture failure'
-            }
+        if ($leaf -eq 'stage' -and $script:Failure -eq 'activate-compiler') {
+            throw 'compiler activation fixture failure'
         }
-        if ($leaf -eq 'previous') {
-            if (($script:Failure -eq 'restore-std' -and $Destination -eq (Get-LegacyStdRoot)) -or
-                ($script:Failure -eq 'restore-compiler' -and $Destination -eq $env:WAVE_INSTALL_DIR)) {
-                $script:RetainedBackup = $LiteralPath
-                throw 'restore fixture failure'
-            }
+        if ($leaf -eq 'previous' -and $script:Failure -eq 'restore-compiler') {
+            $script:RetainedBackup = $LiteralPath
+            throw 'restore fixture failure'
         }
         Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
-        if ($leaf -eq 'stage' -and
-            (($Destination -eq (Get-LegacyStdRoot) -and $script:Failure -eq 'activate-std-after') -or
-            ($Destination -eq $env:WAVE_INSTALL_DIR -and $script:Failure -eq 'activate-compiler-after'))) {
+        if ($leaf -eq 'stage' -and $script:Failure -eq 'activate-compiler-after') {
             throw 'post-move activation fixture failure'
         }
     }
@@ -147,7 +141,7 @@ try {
     foreach ($target in @('x86_64-pc-windows-msvc','aarch64-pc-windows-msvc')) {
         $script:Target = $target
         foreach ($repo in @('Wave','Vex')) {
-            $tag = if ($repo -eq 'Wave') { 'v0.2.1-pre-beta' } else { 'v1.0.0' }
+            $tag = if ($repo -eq 'Wave') { 'v0.0.1-alpha' } else { 'v1.0.0' }
             $name = "$($repo.ToLower())-$tag-$target"
             $folder = Join-Path $temp $name
             New-Item -ItemType Directory -Force -Path (Join-Path $folder 'llvm/bin'),(Join-Path $folder 'std') | Out-Null
@@ -159,7 +153,7 @@ try {
             $script:Archives["$name.zip"] = $zip
             $script:Releases["wavefnd/$repo"] = @{tag_name=$tag;assets=@(@{name="$name.zip";state='uploaded';digest=('sha256:'+(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)})}
         }
-        foreach ($failure in @('download','digest','smoke','std-path','activate-std','activate-compiler','activate-std-after','activate-compiler-after','restore-std','restore-compiler','none')) {
+        foreach ($failure in @('download','digest','smoke','std-path','activate-compiler','activate-compiler-after','restore-compiler','none')) {
             $caseRoot = Set-TestLocations "$target-$failure"
             $script:Failure = $failure
             Seed-PreviousInstallation
@@ -168,16 +162,14 @@ try {
             if ($failure -eq 'none') {
                 Install-Wave
                 Assert ((Get-Content -LiteralPath (Join-Path $env:WAVE_INSTALL_DIR 'wavec.exe')) -eq 'new compiler') 'activation failed'
-                Assert ((Get-Content -LiteralPath (Join-Path (Get-LegacyStdRoot) 'manifest.json')) -eq '{"fixture":"packaged std"}') 'std activation failed'
+                Assert-PreviousStd
                 Assert (-not (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.wave/lib/wave/std'))) 'USERPROFILE overrode nonempty HOME'
             } else {
                 Must-Fail { Install-Wave }
                 if ($failure -eq 'restore-compiler') {
                     Assert (Test-Path -LiteralPath (Join-Path $script:RetainedBackup 'compiler-sentinel')) 'compiler backup lost after restore failure'
                 } else { Assert-PreviousCompiler }
-                if ($failure -eq 'restore-std') {
-                    Assert (Test-Path -LiteralPath (Join-Path $script:RetainedBackup 'std-sentinel')) 'std backup lost after restore failure'
-                } else { Assert-PreviousStd }
+                Assert-PreviousStd
             }
             Assert-NoLocks
             $script:Releases['wavefnd/Wave'].assets[0].digest = $saved
@@ -185,7 +177,8 @@ try {
         $null = Set-TestLocations "$target-fresh"
         $script:Failure = 'none'
         Install-Wave
-        Assert (Test-Path -LiteralPath (Join-Path (Get-LegacyStdRoot) 'manifest.json')) 'fresh std absent'
+        Assert (Test-Path -LiteralPath (Join-Path $env:WAVE_INSTALL_DIR 'std/manifest.json')) 'fresh bundled std absent'
+        Assert (-not (Test-Path -LiteralPath (Get-LegacyStdRoot))) 'fresh install wrote legacy std'
         Assert-NoLocks
         $null = Set-TestLocations "$target-fresh-smoke-failure"
         $script:Failure = 'smoke'
@@ -198,7 +191,7 @@ try {
         $env:HOME = $null
         $env:WAVE_INSTALL_DIR = $null
         Install-Wave
-        Assert (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.wave/lib/wave/std/manifest.json')) 'USERPROFILE fallback absent'
+        Assert (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Wave/bin/std/manifest.json')) 'default bundled std absent'
         Assert (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Wave/bin/wavec.exe')) 'default compiler path absent'
         $script:Releases['wavefnd/Vex'].assets = @()
         $WithVex = $true
@@ -218,14 +211,9 @@ try {
     Seed-PreviousInstallation
     $stdLockPath = "$(Get-LegacyStdRoot).install-lock"
     [IO.File]::WriteAllText($stdLockPath, 'another installer')
-    Must-Fail { Install-Wave }
-    Assert ((Get-Content -LiteralPath $stdLockPath) -eq 'another installer') 'foreign std lock removed'
-    Assert (-not (Test-Path -LiteralPath "$env:WAVE_INSTALL_DIR.install-lock")) 'own compiler lock leaked after std lock conflict'
-    Assert-PreviousCompiler
+    Install-Wave
     Assert-PreviousStd
-    $env:WAVE_INSTALL_DIR = Join-Path $temp 'another custom bin'
-    Must-Fail { Install-Wave }
-    Assert ((Get-Content -LiteralPath $stdLockPath) -eq 'another installer') 'custom root bypassed shared std lock'
+    Assert ((Get-Content -LiteralPath $stdLockPath) -eq 'another installer') 'foreign std lock removed'
     Remove-Item -LiteralPath $stdLockPath
     $null = Set-TestLocations 'compiler-lock'
     Seed-PreviousInstallation
@@ -244,7 +232,8 @@ try {
             New-Item -ItemType Directory -Path $stdDir | Out-Null
             [IO.File]::WriteAllText((Join-Path $stdDir 'sentinel'), 'unmanaged')
         } else { [IO.File]::WriteAllText($stdDir, 'unmanaged') }
-        Must-Fail { Install-Wave } '*not managed by Wave*'
+        Install-Wave
+        Assert (Test-Path -LiteralPath $stdDir) 'unmanaged std removed'
         Assert-NoLocks
     }
     $null = Set-TestLocations 'overlap'
@@ -275,7 +264,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $targetDir 'manifest.json'), '{}')
     [IO.File]::WriteAllText((Join-Path $targetDir 'sentinel'), 'target preserved')
     New-Item -ItemType $linkType -Path $stdDir -Target $targetDir | Out-Null
-    Must-Fail { Install-Wave } '*link or junction*'
+    Install-Wave
     Assert ((Get-Content -LiteralPath (Join-Path $targetDir 'sentinel')) -eq 'target preserved') 'std link target modified'
     $env:HOME = 'relative-home'
     Must-Fail { Install-Wave } '*must be an absolute*'

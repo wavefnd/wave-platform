@@ -8,12 +8,12 @@
     [switch]$Help,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Remaining
 )
-# Wave installer channel policy: pinned-0.2.1-v1
+# Wave installer channel policy: pinned-0.0.1-alpha-v1
 $ErrorActionPreference = 'Stop'
 
 function Write-Info($Message) { Write-Host "[info] $Message" }
 function Manual-Only {
-    throw 'This installer installs Wave v0.2.1-pre-beta. Install older versions or Nightly manually: https://github.com/wavefnd/Wave/releases'
+    throw 'This installer installs Wave v0.0.1-alpha. Install older versions or Nightly manually: https://github.com/wavefnd/Wave/releases'
 }
 function Get-LatestRelease($Repository) {
     $best = $null
@@ -35,8 +35,8 @@ function Get-LatestRelease($Repository) {
     return $best
 }
 function Get-PinnedWaveRelease {
-    $release = Invoke-RestMethod -Headers @{Accept='application/vnd.github+json'} -TimeoutSec 60 -Uri 'https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.2.1-pre-beta'
-    if ($release.tag_name -ne 'v0.2.1-pre-beta' -or $release.draft -ne $false) { throw 'Pinned Wave release metadata does not match.' }
+    $release = Invoke-RestMethod -Headers @{Accept='application/vnd.github+json'} -TimeoutSec 60 -Uri 'https://api.github.com/repos/wavefnd/Wave/releases/tags/v0.0.1-alpha'
+    if ($release.tag_name -ne 'v0.0.1-alpha' -or $release.draft -ne $false) { throw 'Pinned Wave release metadata does not match.' }
     return $release
 }
 function Get-ReleaseAsset($Release, $Name, [bool]$Optional = $false) {
@@ -139,14 +139,6 @@ function Assert-SeparateInstallationPaths($InstallDirectory, $StdDirectory) {
         throw 'The compiler installation and legacy std directory must not overlap.'
     }
 }
-function Assert-ManagedStdDirectory($Directory) {
-    $item = Get-Item -LiteralPath $Directory -Force -ErrorAction SilentlyContinue
-    if ($null -eq $item) { return }
-    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The legacy std directory must not be a link or junction.' }
-    if (-not $item.PSIsContainer -or -not (Test-Path -LiteralPath (Join-Path $Directory 'manifest.json') -PathType Leaf)) {
-        throw "Refusing to replace a standard library not managed by Wave: $Directory"
-    }
-}
 function Invoke-InstalledTool($Executable, [string[]]$Arguments) {
     $output = & $Executable @Arguments
     if ($LASTEXITCODE -ne 0) { throw "Installed tool failed ($LASTEXITCODE): $Executable $($Arguments -join ' ')" }
@@ -159,8 +151,17 @@ function Test-Installation($Directory, $Target, [bool]$InstallVex, $Work) {
     $actual = ($spec | ConvertFrom-Json).triple
     if ("$actual".Trim() -ne $Target) { throw "Compiler host target differs from $Target." }
     $stdPath = Invoke-InstalledTool $wavec @('print', 'std-path')
-    $expectedStd = Resolve-InstallerPath (Get-LegacyStdRoot)
-    if (-not (Resolve-InstallerPath ("$stdPath".Trim())).Equals($expectedStd, [StringComparison]::OrdinalIgnoreCase)) {
+    $expectedStd = Resolve-InstallerPath (Join-Path $Directory 'std')
+    # Rust canonicalizes Windows paths using the extended drive or UNC spelling.
+    $reportedStd = "$stdPath".Trim()
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+        if ($reportedStd -match '^\\\\\?\\[A-Za-z]:\\') {
+            $reportedStd = $reportedStd.Substring(4)
+        } elseif ($reportedStd.StartsWith('\\?\UNC\', [StringComparison]::OrdinalIgnoreCase)) {
+            $reportedStd = '\\' + $reportedStd.Substring(8)
+        }
+    }
+    if (-not (Resolve-InstallerPath $reportedStd).Equals($expectedStd, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Compiler default std path differs from the installed standard library.'
     }
     $source = Join-Path $Work 'install-smoke.wave'
@@ -182,12 +183,12 @@ fun main() -> i32 {
 function Install-Wave {
     if ($Help) {
         Write-Host @'
-Wave Toolchain Installer — Wave v0.2.1-pre-beta
+Wave Toolchain Installer — Wave v0.0.1-alpha
 Usage: .\install.ps1 [-Latest] [-WithVex | -WithoutVex] [-NoModifyPath]
 Default: install Wave and install Vex when its latest release supports this platform.
 -WithVex requires Vex; -WithoutVex installs Wave only.
 WAVE_INSTALL_DIR overrides the dedicated installation directory (%LOCALAPPDATA%\Wave\bin).
-The matching standard library also installs under HOME (or USERPROFILE) at .wave\lib\wave\std.
+The matching std directory is installed beside wavec.exe.
 Older versions and Nightly: download manually from https://github.com/wavefnd/Wave/releases
 '@
         return
@@ -213,7 +214,6 @@ Older versions and Nightly: download manually from https://github.com/wavefnd/Wa
             throw "Refusing to replace a directory not managed by Wave: $installDir"
         }
     }
-    Assert-ManagedStdDirectory $stdDir
     $wave = Get-PinnedWaveRelease
     $waveName = "wave-$($wave.tag_name)-$target.zip"
     $waveAsset = Get-ReleaseAsset $wave $waveName
@@ -229,26 +229,19 @@ Older versions and Nightly: download manually from https://github.com/wavefnd/Wa
     }
     Write-Info "Wave $($wave.tag_name) / $target"
     Write-Info "Install directory: $installDir"
-    Write-Info "Compiler default standard library: $stdDir"
+    Write-Info "Compiler default standard library: $(Join-Path $installDir 'std')"
     $parent = Split-Path -Parent $installDir
-    $stdParent = Split-Path -Parent $stdDir
     $lockPath = "$installDir.install-lock"
-    $stdLockPath = "$stdDir.install-lock"
-    $lock = $null; $stdLock = $null
+    $lock = $null
     $temp = Join-Path $parent ('.wave-install-' + [Guid]::NewGuid().ToString('N'))
-    $stdTemp = Join-Path $stdParent ('.wave-std-' + [Guid]::NewGuid().ToString('N'))
     $stage = Join-Path $temp 'stage'; $backup = Join-Path $temp 'previous'
-    $stdStage = Join-Path $stdTemp 'stage'; $stdBackup = Join-Path $stdTemp 'previous'
-    $activated = $false; $stdActivated = $false; $committed = $false
-    $keepBackup = $false; $keepStdBackup = $false
+    $activated = $false; $committed = $false
+    $keepBackup = $false
     try {
-        New-Item -ItemType Directory -Force -Path $parent, $stdParent | Out-Null
-        # Different custom compiler directories still share the compiler's per-user std.
+        New-Item -ItemType Directory -Force -Path $parent | Out-Null
         $lock = [IO.File]::Open($lockPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
-        $stdLock = [IO.File]::Open($stdLockPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
         Assert-SeparateInstallationPaths $installDir $stdDir
-        Assert-ManagedStdDirectory $stdDir
-        New-Item -ItemType Directory -Path $temp, $stdTemp | Out-Null
+        New-Item -ItemType Directory -Path $temp | Out-Null
         Write-Info '[1/4] Downloading and verifying packages'
         $waveZip = Join-Path $temp 'wave.zip'
         Save-Download "https://github.com/wavefnd/Wave/releases/download/$($wave.tag_name)/$waveName" $waveZip
@@ -267,8 +260,6 @@ Older versions and Nightly: download manually from https://github.com/wavefnd/Wa
         }
         New-Item -ItemType Directory -Path $stage | Out-Null
         Get-ChildItem -LiteralPath $package -Force | Copy-Item -Destination $stage -Recurse -Force
-        # Stage beside the legacy root, so activation and restore stay on its volume.
-        Copy-Item -LiteralPath (Join-Path $stage 'std') -Destination $stdStage -Recurse
         if ($vexAsset) {
             $vexRoot = Join-Path $temp 'vex'
             Expand-Archive -LiteralPath $vexZip -DestinationPath $vexRoot
@@ -283,9 +274,6 @@ Older versions and Nightly: download manually from https://github.com/wavefnd/Wa
         }
         Write-Info '[3/4] Activating installation'
         if (Test-Path -LiteralPath $installDir) { Move-Item -LiteralPath $installDir -Destination $backup }
-        if (Test-Path -LiteralPath $stdDir) { Move-Item -LiteralPath $stdDir -Destination $stdBackup }
-        $stdActivated = $true
-        Move-Item -LiteralPath $stdStage -Destination $stdDir
         $activated = $true
         Move-Item -LiteralPath $stage -Destination $installDir
         Write-Info '[4/4] Checking compiler, default std and runtime'
@@ -298,35 +286,19 @@ Older versions and Nightly: download manually from https://github.com/wavefnd/Wa
         Write-Info "Installed Wave $($wave.tag_name)."
         if ($vexAsset) { Write-Info "Installed Vex $($vex.tag_name)." }
     } finally {
-        $restoreErrors = @()
         try {
             if (-not $committed) {
-                # Attempt both restores even when one destination is inaccessible.
                 try {
                     if ($activated -and (Test-Path -LiteralPath $installDir)) { Remove-Item -LiteralPath $installDir -Recurse -Force }
                     if (Test-Path -LiteralPath $backup) { Move-Item -LiteralPath $backup -Destination $installDir }
                 } catch {
                     $keepBackup = Test-Path -LiteralPath $backup
-                    $restoreErrors += "Previous compiler retained at $backup. $($_.Exception.Message)"
-                }
-                try {
-                    if ($stdActivated -and (Test-Path -LiteralPath $stdDir)) { Remove-Item -LiteralPath $stdDir -Recurse -Force }
-                    if (Test-Path -LiteralPath $stdBackup) { Move-Item -LiteralPath $stdBackup -Destination $stdDir }
-                } catch {
-                    $keepStdBackup = Test-Path -LiteralPath $stdBackup
-                    $restoreErrors += "Previous standard library retained at $stdBackup. $($_.Exception.Message)"
+                    throw "Restore failed. Previous compiler retained at $backup. $($_.Exception.Message)"
                 }
             }
-            if (-not $keepBackup -and (Test-Path -LiteralPath $temp)) { Remove-Item -LiteralPath $temp -Recurse -Force }
-            if (-not $keepStdBackup -and (Test-Path -LiteralPath $stdTemp)) { Remove-Item -LiteralPath $stdTemp -Recurse -Force }
-            if ($restoreErrors.Count) { throw "Restore failed. $($restoreErrors -join ' ')" }
         } finally {
-            # A failed CreateNew never gives this invocation ownership of that lock.
             try {
-                if ($null -ne $stdLock) {
-                    $stdLock.Dispose()
-                    Remove-Item -LiteralPath $stdLockPath -Force
-                }
+                if (-not $keepBackup -and (Test-Path -LiteralPath $temp)) { Remove-Item -LiteralPath $temp -Recurse -Force }
             } finally {
                 if ($null -ne $lock) {
                     $lock.Dispose()

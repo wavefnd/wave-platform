@@ -26,7 +26,7 @@ Each sentence ends with `;`. The first argument must be a string literal. Variab
 
 ## placeholder
 
-Only exactly two characters, `{}`, are placeholders.
+`print` and `println` accept `{}`, `{d}`, `{x}`, `{c}`, `{s}`, and `{p}`. Use `{:.N}` to print an `f32` or `f64` with N digits after the decimal point.
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-Other forms of curly braces are left as plain text. There are no named or numbered placeholders in this grammar.
+N is a nonnegative decimal integer. The example prints `1.25`. Precision affects the output only. A floating literal defaults to `f32` when its context supplies no floating type. `input` does not accept `{:.N}`.
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## print and println
 

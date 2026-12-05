@@ -59,7 +59,10 @@ The installer compiles and runs a small program using the bundled std. There is 
 
 ```shell
 wavec --version
+wavec print std-path
 ```
+
+The installers select `v0.0.1-alpha`. Run `wavec print std-path` to locate the `std` directory beside the compiler. You can keep the previous release’s standard library in your home directory.
 
 Create a plain-text file named `main.wave` in a directory of your choice and save the complete program below. Make sure the filename is not `main.wave.txt`.
 

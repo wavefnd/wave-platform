@@ -59,7 +59,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 ```shell
 wavec --version
+wavec print std-path
 ```
+
+安装程序选择 `v0.0.1-alpha`。运行 `wavec print std-path` 可查看编译器旁的 `std` 目录。主目录中的旧版标准库可以保留。
 
 在任意目录中创建名为 `main.wave` 的纯文本文件，保存下面的完整程序。请确认文件名不是 `main.wave.txt`。
 

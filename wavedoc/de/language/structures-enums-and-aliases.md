@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ Ausführungsergebnis:
 
 ```text
 3
+7
 ```
 
-`self: Counter` ist ein Parameter, der einen Wert erhält. Die Verwendung einer Methodenaufrufnotation macht sie nicht automatisch zu einer Methode, die das Original ändert. Bitte lesen Sie gemeinsam den Typ von self und was er im Text bewirkt.
+Mit `Counter` als erstem Parameter wird ein Wert übergeben. Bei `ptr<Counter>` übergibt `(&counter).add(4)` die Adresse und ändert das ursprüngliche Feld. Der Name des Empfängers ist frei wählbar. Die beiden Aufrufe von `current` zeigen den Wert vor und nach der Änderung.
 
 Sie können nicht erwarten, dass ein Feld nur einen gültigen Status hat, nur weil Sie ihm eine Methode angehängt haben. Wenn es ungültige Kombinationen gibt, die der Benutzer mit öffentlichen Feldern erstellen kann, sollte Ihre Funktion nach diesen suchen oder eine Erstellungsregel bereitstellen.
+
+## Memberdeklarationen im Syntaxbaum untersuchen
+
+Speichern Sie die Deklarationen als `item.wave`. Mit `--emit=ast` sehen Sie explizite `pub`-, `priv`- und `protected`-Modifikatoren an Feldern oder Methoden sowie den qualifizierten Vertragsnamen `gfx::Renderer`. Außerhalb der Modifikatorposition bleibt etwa `priv` als Bezeichner verfügbar.
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave` und die Codeerzeugung melden beim ersten expliziten Zugriffsmodifikator `E3001`. Auch qualifizierte Vertragsimplementierungen werden in dieser Version nur geparst. Mit `pub` auf Modulebene bleiben Deklarationen für andere Module sichtbar.
 
 ## Benennen Sie den Staat mit enum
 

@@ -26,7 +26,7 @@ fun main() {
 
 ## プレースホルダー
 
-正確に2文字の`{}`のみプレースホルダーです。
+`print` と `println` は `{}`、`{d}`、`{x}`、`{c}`、`{s}`、`{p}` を受け付けます。`{:.N}` は `f32` または `f64` を小数点以下 N 桁で表示します。
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-他の形式の中かっこはプレーンテキストのままです。この文法には名前や番号の付いたプレースホルダはありません。
+N は非負の十進整数です。この例の出力は `1.25` です。桁数は表示にのみ影響します。文脈から浮動小数点型が決まらないリテラルの型は `f32` です。`input` では `{:.N}` を使用できません。
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## printとprintln
 

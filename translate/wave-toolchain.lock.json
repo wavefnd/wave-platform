@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "compiler_version": "0.2.1-pre-beta",
-  "tag": "v0.2.1-pre-beta",
+  "compiler_version": "0.0.1-alpha",
+  "tag": "v0.0.1-alpha",
   "target": "x86_64-linux-gnu",
   "archive": {
-    "name": "wave-v0.2.1-pre-beta-x86_64-linux-gnu.tar.gz",
-    "sha256": "4e5daf46a93414e00b8ea073eda09e4b7aa7d248cc03f2aeb965a36fc9b0fef0",
-    "size": 241886649
+    "name": "wave-v0.0.1-alpha-x86_64-linux-gnu.tar.gz",
+    "sha256": "2eb7ef13f7c03562bf6e4fd6c296a1f64f8abad8e38d9b9c46f682f06aa2b323",
+    "size": 63691316
   }
 }

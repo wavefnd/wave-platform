@@ -58,6 +58,12 @@ helpers의 함수 앞에 붙은 pub은 다른 모듈이 가져올 수 있음을 
 
 로컬 import에서는 `.wave` 확장자를 생략할 수 있습니다. 디렉터리를 나누었다면 위치에 맞게 `./이름` 경로를 작성합니다. 패키지 의존성의 이름을 가져오는 경로와 로컬 상대 경로를 혼동하지 마십시오.
 
+의존성 `pkg`의 `src/lib.wave`는 `import("pkg")`로, `src/number.wave`는 `import("pkg::number")`로 가져옵니다. `tests`에서 형제 디렉터리 `src`를 쓰려면 프로젝트 루트에서 아래 명령으로 `pkg`를 매핑하세요. `../`로 로컬 import 경계를 넘을 수 없습니다. `wavec print vex-capabilities --format=json`으로 빌드 도구용 계약을 조회할 수 있습니다.
+
+```shell
+wavec run tests/number_test.wave --dep=pkg=.
+```
+
 ## 선택 import와 별칭
 
 선택 import는 원하는 공개 이름만 현재 파일에서 직접 사용하게 합니다. 이름 충돌이 있거나 어느 모듈의 함수인지 드러내고 싶으면 별칭을 사용합니다.

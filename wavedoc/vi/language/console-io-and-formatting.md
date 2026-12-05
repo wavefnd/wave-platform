@@ -26,7 +26,7 @@ Mỗi câu kết thúc bằng `;`. Đối số đầu tiên phải là một chu
 
 ## phần giữ chỗ
 
-Chỉ có chính xác hai ký tự, `{}`, là phần giữ chỗ.
+`print` và `println` chấp nhận `{}`, `{d}`, `{x}`, `{c}`, `{s}` và `{p}`. Dùng `{:.N}` để in một giá trị `f32` hoặc `f64` với N chữ số sau dấu thập phân.
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-Các dạng dấu ngoặc nhọn khác được để ở dạng văn bản thuần túy. Không có phần giữ chỗ được đặt tên hoặc đánh số trong ngữ pháp này.
+N là số nguyên không âm viết trong hệ thập phân. Ví dụ in ra `1.25`. Độ chính xác ở đây chỉ ảnh hưởng đến đầu ra. Khi ngữ cảnh không xác định kiểu dấu phẩy động, hằng số dấu phẩy động có kiểu `f32`. `input` không chấp nhận `{:.N}`.
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## print và println
 

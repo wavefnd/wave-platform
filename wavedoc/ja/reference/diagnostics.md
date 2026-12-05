@@ -50,3 +50,5 @@ Linux/macOSシェルでは実行直後に`echo $?`、PowerShellでは`$LASTEXITC
 パスワード・トークン・個人ファイルの内容は削除します。最小の例を減らして問題がなくなると、最後に削除した要素は手がかりです。 `--error-format=json`は、ツールが診断を収集するときに使用できます。
 
 [インストール](/docs/ja/getting-started/install) · [コンパイラコマンド](/docs/ja/getting-started/compiler) · [ターゲットとリンク](/docs/ja/whale/build-link-targets)
+
+`--error-format=json` では標準エラーに診断ごとに 1 行の JSON が出力されます。ソース診断の `span.start` と `span.end` は UTF-8 バイト単位の半開区間を表します。行と列は 1 から数え、列の単位は Unicode スカラー値です。`related` は以前の宣言などの関連位置を示します。

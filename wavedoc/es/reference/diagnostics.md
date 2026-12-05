@@ -50,3 +50,5 @@ Las rutas de archivo relativas se ven afectadas por el directorio de trabajo eje
 Se eliminan las contraseñas, los tokens y el contenido de los archivos personales. Si el problema desaparece cuando reduce el ejemplo mínimo, el último elemento que eliminó es la pista. `--error-format=json` está disponible cuando la herramienta recopila diagnósticos.
 
 [Instalación](/docs/es/getting-started/install) · [comando del compilador](/docs/es/getting-started/compiler) · [Objetivos y enlaces](/docs/es/whale/build-link-targets)
+
+`--error-format=json` escribe un diagnóstico JSON por línea en stderr. `span.start` y `span.end` delimitan un intervalo semiabierto en bytes UTF-8. Las líneas y columnas se cuentan desde uno, y las columnas se miden en valores escalares Unicode. `related` puede apuntar a una declaración anterior u otra ubicación relacionada.

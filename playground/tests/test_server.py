@@ -23,7 +23,7 @@ class Playground(unittest.TestCase):
             status, headers, body = self.request(source)
             self.assertEqual(status, 200, body)
             self.assertEqual(headers['Content-Type'], 'application/wasm')
-            self.assertEqual(headers['X-Wave-Version'], '0.2.1-pre-beta')
+            self.assertEqual(headers['X-Wave-Version'], '0.0.1-alpha')
             self.assertEqual(body[:8], b'\x00asm\x01\x00\x00\x00')
         status, _, body = self.request('fun main() { var n: i32 = "bad"; }')
         self.assertEqual(status, 422)

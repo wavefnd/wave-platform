@@ -26,7 +26,7 @@ Jeder Satz endet mit `;`. Das erste Argument muss ein String-Literal sein. Varia
 
 ## Platzhalter
 
-Nur genau zwei Zeichen, `{}`, sind Platzhalter.
+`print` und `println` akzeptieren `{}`, `{d}`, `{x}`, `{c}`, `{s}` und `{p}`. Mit `{:.N}` lassen sich `f32` und `f64` mit N Nachkommastellen ausgeben.
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-Andere Formen von geschweiften Klammern bleiben als einfacher Text übrig. In dieser Grammatik gibt es keine benannten oder nummerierten Platzhalter.
+N ist eine nichtnegative Dezimalzahl ohne Nachkommastellen. Das Beispiel gibt `1.25` aus. Die Stellenzahl betrifft nur die Ausgabe. Ohne Gleitkommatyp im Kontext erhält ein Gleitkommaliteral den Typ `f32`. `input` akzeptiert `{:.N}` nicht.
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## print und println
 

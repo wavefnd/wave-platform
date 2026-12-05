@@ -53,3 +53,5 @@ Konfirmasikan jalur yang dipilih dengan `wavec print std-path`. Saat menggunakan
 ## perbatasan platform
 
 Bedakan antara fungsi komputasi seperti string/byte dan fungsi OS seperti file/socket. Mengenali target tidak menjamin bahwa semua host API akan disediakan. Baca entri platform untuk [Sasaran dukungan](/docs/id/whale/build-link-targets) dan masing-masing API secara bersamaan. `std::sys` adalah antarmuka tingkat rendah dan program portabel akan menggunakan modul tingkat lebih tinggi terlebih dahulu.
+
+Binding `std::libc` telah dihapus. Deklarasikan fungsi C melalui FFI atau impor pustaka binding terpisah. API sistem operasi di `std::sys` tetap tersedia.

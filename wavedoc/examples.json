@@ -333,7 +333,7 @@
   },
   {
     "id": "book-struct-method",
-    "stdout": "3\n"
+    "stdout": "3\n7\n"
   },
   {
     "id": "book-enum-state",
@@ -583,5 +583,15 @@
   {
     "id": "book-ref-recursion",
     "stdout": "120\n"
+  },
+  {
+    "id": "float-output-precision",
+    "stdout": "1.25\n",
+    "playground": true
+  },
+  {
+    "id": "reject-explicit-member-access",
+    "mode": "reject",
+    "diagnostic": "member access modifier `priv` is not supported by semantic checking yet"
   }
 ]

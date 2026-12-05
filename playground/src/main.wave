@@ -8,7 +8,7 @@ import("wave_http::connection")::{read_request, write_response, close_connection
 import("./compiler")::{compile, cleanup};
 
 fun respond(stream: TcpStream, status: i32, content_type: str, data: ptr<u8>, size: i64, head: bool) {
-    write_response(stream, status, content_type, "X-Wave-Version: 0.2.1-pre-beta\r\n", data, size, head);
+    write_response(stream, status, content_type, "X-Wave-Version: 0.0.1-alpha\r\n", data, size, head);
 }
 
 fun error(stream: TcpStream, status: i32, message: str, head: bool) {
@@ -38,7 +38,7 @@ fun handle(stream: TcpStream) {
         } else if (request.length != 0) {
             error(stream, 400, "Unexpected request body.", request.head_only);
         } else if (target_is(&request_bytes[0], request, "/healthz")) {
-            error(stream, 200, "Wave Playground 0.2.1-pre-beta", request.head_only);
+            error(stream, 200, "Wave Playground 0.0.1-alpha", request.head_only);
         } else {
             error(stream, 404, "Not found.", request.head_only);
         }
@@ -66,7 +66,7 @@ fun handle(stream: TcpStream) {
 fun main() -> i32 {
     var listener: NetResult<TcpListener> = tcp_bind(8092);
     if (!listener.ok) { return 1; }
-    println("Wave Playground 0.2.1-pre-beta listening on :8092");
+    println("Wave Playground 0.0.1-alpha listening on :8092");
     while (true) {
         var client: NetResult<TcpStream> = tcp_accept(listener.value);
         if (!client.ok) { tcp_close_listener(listener.value); return 2; }

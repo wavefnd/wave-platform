@@ -98,6 +98,10 @@ struct Counter {
 }
 
 proto Counter {
+    fun add(counter: ptr<Counter>, amount: i32) {
+        counter.value += amount;
+    }
+
     fun current(self: Counter) -> i32 {
         return self.value;
     }
@@ -109,6 +113,8 @@ fun main() {
     };
 
     println("{}", counter.current());
+    (&counter).add(4);
+    println("{}", counter.current());
 }
 ```
 
@@ -116,11 +122,38 @@ Kết quả thực hiện:
 
 ```text
 3
+7
 ```
 
-`self: Counter` là tham số nhận giá trị. Việc sử dụng ký hiệu gọi phương thức không tự động biến nó thành phương thức sửa đổi bản gốc. Mời các bạn cùng đọc loại self và chức năng của nó trong văn bản.
+Tham số đầu tiên kiểu `Counter` nhận một giá trị. Với `ptr<Counter>`, lời gọi `(&counter).add(4)` truyền địa chỉ và cập nhật trường gốc. Bạn có thể đặt tên tùy ý cho tham số nhận. Hai lời gọi `current` cho thấy giá trị trước và sau khi cập nhật.
 
 Bạn không thể mong đợi một trường chỉ có trạng thái hợp lệ chỉ vì bạn đã đính kèm một phương thức vào trường đó. Nếu có những kết hợp không hợp lệ mà người dùng có thể tạo bằng các trường công khai, thì hàm của bạn nên kiểm tra chúng hoặc cung cấp quy tắc tạo.
+
+## Xem khai báo thành viên trong cây cú pháp
+
+Lưu các khai báo sau vào `item.wave`. Dùng `--emit=ast` để xem các từ `pub`, `priv`, `protected` được ghi rõ trên trường hoặc phương thức và tên hợp đồng có định danh đầy đủ `gfx::Renderer`. Từ như `priv` vẫn có thể dùng làm tên ở ngoài vị trí chỉ định quyền truy cập.
+
+<!-- wave-example: reject-explicit-member-access -->
+```wave
+struct Item {
+    priv value: i32;
+
+    pub fun read(item: Item) -> i32 {
+        return item.value;
+    }
+}
+
+proto gfx::Renderer : Item {
+    protected fun render(item: ptr<Item>) {
+    }
+}
+```
+
+```shell
+wavec build item.wave --emit=ast --ast-format=json
+```
+
+`wavec check item.wave` và quá trình sinh mã báo `E3001` ở từ chỉ định quyền truy cập thành viên đầu tiên. Bản này cũng chỉ hỗ trợ phân tích cú pháp cho phần triển khai hợp đồng có tên đầy đủ. Ở cấp mô-đun, `pub` vẫn cho phép các mô-đun khác dùng khai báo.
 
 ## Đặt tên tiểu bang bằng enum
 

@@ -26,7 +26,7 @@ Cada oración termina con `;`. El primer argumento debe ser una cadena literal. 
 
 ## marcador de posición
 
-Sólo exactamente dos caracteres, `{}`, son marcadores de posición.
+`print` y `println` aceptan `{}`, `{d}`, `{x}`, `{c}`, `{s}` y `{p}`. Usa `{:.N}` para mostrar un `f32` o `f64` con N cifras decimales.
 
 ```wave
 println("name = {}, score = {}", name, score);
@@ -41,7 +41,15 @@ println("plain text", one);
 // 오류: 자리표시자 없음, 값이 남음
 ```
 
-Otras formas de llaves se dejan como texto sin formato. No hay marcadores de posición numerados o con nombre en esta gramática.
+N es un entero decimal no negativo. El ejemplo imprime `1.25`. La precisión solo afecta a la salida. Un literal de coma flotante toma el tipo `f32` si el contexto no especifica un tipo flotante. `input` no admite `{:.N}`.
+
+<!-- wave-example: float-output-precision -->
+```wave playground
+fun main() {
+    var reading: f64 = 1.246;
+    println("{:.2}", reading);
+}
+```
 
 ## print y println
 

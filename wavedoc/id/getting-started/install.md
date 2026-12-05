@@ -59,7 +59,10 @@ Installer mengompilasi dan menjalankan program kecil dengan std bawaan. Tidak pe
 
 ```shell
 wavec --version
+wavec print std-path
 ```
+
+Pemasang memilih `v0.0.1-alpha`. Jalankan `wavec print std-path` untuk menemukan direktori `std` di sebelah kompiler. Pustaka standar rilis sebelumnya dapat tetap berada di direktori rumah.
 
 Buat berkas teks biasa bernama `main.wave` di direktori pilihan Anda dan simpan seluruh program di bawah ini. Pastikan namanya bukan `main.wave.txt`.
 

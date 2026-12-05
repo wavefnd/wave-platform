@@ -58,6 +58,12 @@ helpersの関数の前に付いているpubは、他のモジュールがイン�
 
 ローカルimportでは、`.wave`拡張子を省略できます。ディレクトリを分割したら、場所に合わせて`./module`パスを作成します。パッケージ依存関係の名前を取得するパスとローカル相対パスを混同しないでください。
 
+依存パッケージの `src/lib.wave` は `import("pkg")`、`src/number.wave` は `import("pkg::number")` で読み込みます。`tests` から隣の `src` を使う場合は、プロジェクトのルートで下のように `pkg` を対応付けます。ローカル import で `../` は使えません。`wavec print vex-capabilities --format=json` でビルドツール向けの機能を確認できます。
+
+```shell
+wavec run tests/number_test.wave --dep=pkg=.
+```
+
 ## 選択importとエイリアス
 
 選択 importは、必要な公開名のみを現在のファイルで直接使用します。名前の競合がある場合、またはどのモジュールの関数かを明らかにしたい場合は、エイリアスを使用してください。
