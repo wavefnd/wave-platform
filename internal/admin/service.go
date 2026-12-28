@@ -109,11 +109,11 @@ func (service *Service) Snapshot(ctx context.Context, query string) (Snapshot, e
 	}
 	result.Security.RegistrationOpen = service.registrationOpen
 	result.Security.TurnstileEnabled = service.turnstileEnabled
-	result.Deliveries, err = service.deliveries.Deliveries(50)
+	deliveries, err := service.deliveries.Deliveries(0)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("list mail deliveries: %w", err)
 	}
-	for _, delivery := range result.Deliveries {
+	for _, delivery := range deliveries {
 		switch delivery.Status {
 		case "queued":
 			result.Mail.Queued++
@@ -127,6 +127,7 @@ func (service *Service) Snapshot(ctx context.Context, query string) (Snapshot, e
 			result.Mail.Delivered++
 		}
 	}
+	result.Deliveries = deliveries[:min(50, len(deliveries))]
 	if service.gitMirror != nil {
 		result.Repositories, err = service.gitMirror.Repositories(ctx)
 		if err != nil {
