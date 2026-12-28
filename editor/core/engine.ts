@@ -1,5 +1,5 @@
 import { transformSelection } from './commands'
-import { analyzeDocument } from './metrics'
+import { analyzeDocument, normalizeSelection } from './metrics'
 import type {
   WaveEditorAdapter,
   WaveEditorMetrics,
@@ -15,7 +15,10 @@ export class WaveEditorEngine {
   }
 
   async transform(request: WaveEditorTransformRequest): Promise<WaveEditorTransformResult> {
-    if (this.adapter) return this.adapter.transform(request)
+    if (this.adapter) {
+      normalizeSelection(request.content, request.selectionStart, request.selectionEnd)
+      return this.adapter.transform(request)
+    }
     return transformSelection(request.content, request.selectionStart, request.selectionEnd, request.command)
   }
 

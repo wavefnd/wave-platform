@@ -12,8 +12,17 @@ export function analyzeDocument(content: string): WaveEditorMetrics {
   }
 }
 
+function splitsSurrogatePair(content: string, offset: number): boolean {
+  // A code point above U+FFFF starting one code unit earlier spans this boundary.
+  return (content.codePointAt(offset - 1) ?? 0) > 0xffff
+}
+
 export function normalizeSelection(content: string, start: number, end: number): WaveEditorSelection {
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end > content.length) {
+  if (
+    !Number.isSafeInteger(start) || !Number.isSafeInteger(end)
+    || start < 0 || end < start || end > content.length
+    || splitsSurrogatePair(content, start) || splitsSurrogatePair(content, end)
+  ) {
     throw new RangeError('WaveEditor selection is outside the document.')
   }
   return { start, end }
