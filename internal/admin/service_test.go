@@ -1,16 +1,94 @@
 package admin
 
 import (
+	"encoding/xml"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/wavefnd/wave-platform/internal/account"
 	"github.com/wavefnd/wave-platform/internal/audit"
+	maildomain "github.com/wavefnd/wave-platform/internal/mail"
 	"github.com/wavefnd/wave-platform/internal/permission"
 	"github.com/wavefnd/wave-platform/internal/session"
 	"github.com/wavefnd/wave-platform/internal/storage"
 )
+
+func TestSnapshotMailCountsIncludeOlderDeliveries(t *testing.T) {
+	database, err := storage.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	service := NewService(database, nil, true, false)
+	snapshot, err := service.Snapshot(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snapshot.Mail != (MailStatus{}) || len(snapshot.Deliveries) != 0 {
+		t.Fatalf("empty mailbox: %+v, %d deliveries", snapshot.Mail, len(snapshot.Deliveries))
+	}
+
+	save := func(id, status string, second int64) {
+		t.Helper()
+		err := service.deliveries.UpsertDelivery(maildomain.Delivery{
+			ID: id, MessageID: "message", Recipient: "member@wave.test",
+			Status: status, CreatedAt: time.Unix(second, 0).UTC(),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 1; i <= 50; i++ {
+		save(strconv.Itoa(i), "delivered", int64(i))
+	}
+	for _, tc := range []struct {
+		status string
+		want   MailStatus
+	}{
+		{"queued", MailStatus{Queued: 1, Delivered: 50}},
+		{"delivering", MailStatus{Delivering: 1, Delivered: 50}},
+		{"deferred", MailStatus{Deferred: 1, Delivered: 50}},
+		{"failed", MailStatus{Failed: 1, Delivered: 50}},
+		{"delivered", MailStatus{Delivered: 51}},
+	} {
+		save("old", tc.status, 0)
+		snapshot, err := service.Snapshot(t.Context(), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if snapshot.Mail != tc.want {
+			t.Errorf("old %s delivery: got %+v, want %+v", tc.status, snapshot.Mail, tc.want)
+		}
+		if len(snapshot.Deliveries) != 50 {
+			t.Fatalf("got %d recent deliveries, want 50", len(snapshot.Deliveries))
+		}
+		for i, delivery := range snapshot.Deliveries {
+			if want := strconv.Itoa(50 - i); delivery.ID != want {
+				t.Fatalf("delivery %d: got %q, want %q", i, delivery.ID, want)
+			}
+		}
+	}
+}
+
+func TestSnapshotPropagatesMailDeliveryReadError(t *testing.T) {
+	database, err := storage.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	key := storage.Key("mail", "delivery", "object", "broken")
+	if err := database.Set(key, []byte("<")); err != nil {
+		t.Fatal(err)
+	}
+	service := NewService(database, nil, true, false)
+	_, err = service.Snapshot(t.Context(), "")
+	var syntaxError *xml.SyntaxError
+	if !errors.As(err, &syntaxError) {
+		t.Fatalf("expected a delivery XML error, got %v", err)
+	}
+}
 
 func TestAccountManagementProtectsOwnersAndWritesAuditLog(t *testing.T) {
 	database, err := storage.Open(t.TempDir())
