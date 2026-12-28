@@ -67,10 +67,16 @@ await document.apply('italic', new WaveEditorEngine())
 document.undo()
 ```
 
-Browser selections use UTF-16 offsets because they map directly to
-`HTMLTextAreaElement.selectionStart` and `selectionEnd`. Conversion helpers are
-exported for Wave/native adapters, whose public contract uses Unicode character
-offsets.
+Browser selections use UTF-16 code unit offsets, matching
+`HTMLTextAreaElement.selectionStart` and `selectionEnd`. Use
+`browserOffsetToUnicode` and `unicodeOffsetToBrowser` to convert between these
+offsets and the Unicode character offsets used by Wave/native adapters.
+
+Neither endpoint may split a surrogate pair, even when the selection is
+collapsed. In `A😀B`, offsets 1 and 3 surround the emoji. The core rejects
+offset 2 with a `RangeError` before formatting, calling an engine adapter, or
+converting to a native offset. It never shifts the selection to a nearby
+boundary. Combining marks remain separately selectable.
 
 ### Plain DOM
 
