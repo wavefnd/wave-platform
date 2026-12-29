@@ -97,6 +97,12 @@ Copy the generated archive to a fresh clone on the new server, then run:
 
 The export briefly stops the application to produce a consistent copy of `.env`,
 `data/`, and `toolchains/` when present. Pause SDK publishing during the export.
+To choose a destination, use `./export-server.sh /path/to/backup.tar.gz`.
+Keep it outside `data/` and `toolchains/`. The script creates a private file
+beside the destination and replaces the previous archive only after the service
+has been restored and the new archive has been checked. Allow space for both
+archives. The export uses GNU `realpath -m` and `mv -T`.
+
 The import refuses to overwrite an existing installation or existing downloads;
 older archives without `toolchains/` remain supported. Caddy obtains a new
 website certificate after the new server starts.
