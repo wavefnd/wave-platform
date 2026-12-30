@@ -23,7 +23,8 @@ const bio = ref('')
 const localPart = ref('')
 const code = ref('')
 const timeZone = ref('UTC')
-const timeZones = ['UTC', 'Asia/Seoul', 'Asia/Tokyo', 'Asia/Singapore', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Los_Angeles']
+const suggestedTimeZones = ['UTC', 'Asia/Seoul', 'Asia/Tokyo', 'Asia/Singapore', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Los_Angeles']
+const timeZones = computed(() => new Set([...suggestedTimeZones, profile.value?.timeZone || 'UTC']))
 const filter = ref<'all' | UserActivity['kind']>('all')
 const activityKinds = ['all', 'community-post', 'community-comment', 'question', 'answer'] as const
 
